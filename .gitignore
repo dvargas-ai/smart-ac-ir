@@ -1,0 +1,55 @@
+# Secretos
+.env
+*.env.local
+secrets.yaml
+**/secrets.yaml
+!**/secrets.yaml.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Firmware
+.pio/
+.esphome/
+firmware/esphome/.esphome/
+
+# Datos (privados) — los sintéticos y los README sí se versionan
+data-science/data/raw/*
+data-science/data/interim/*
+data-science/data/processed/*
+data-science/data/external/*
+!data-science/data/**/.gitkeep
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+
+# Modelos grandes
+data-science/models/*.joblib
+data-science/models/*.pkl
+
+# KiCad
+*-backups/
+*.lck
+fp-info-cache
+_autosave-*
+*.kicad_prl
+
+# FreeCAD
+*.FCBak
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

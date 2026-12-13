@@ -1,0 +1,32 @@
+bloque,cantidad,pieza,especificacion,uso,precio_ref_usd,fuente_precio,estado
+A,1,ESP32 DevKit V1,"ESP-WROOM-32, 30 pines, CP2102 o CH340, cable de datos",Control/Wi-Fi/IR,9.95,doc contexto (historico),comprar
+A,1,Receptor IR,"KY-022 o VS1838B/TSOP38238, 38 kHz, alimentado a 3.3 V",Capturar mando,2.50,doc contexto (historico),comprar
+A,2,LED IR,"TSAL6200 940 nm 5 mm o equivalente con ficha (IF>=100 mA)",Emisor (1 + 1 repuesto),0.50-1.50 c/u,estimado - verificar,comprar
+A,3,Transistor NPN,"PN2222A TO-92 (verificar pinout E-B-C vs C-B-E)",Driver IR,0.15 c/u,estimado - verificar,comprar
+A,3,Resistencia 47 ohm,"1/4 W (1/2 W si disponible)",Limitar corriente LED IR,,estimado - verificar,comprar
+A,3,Resistencia 470 ohm,1/4 W,Base del transistor,,estimado - verificar,comprar
+A,3,Resistencia 330 ohm,1/4 W,LEDs indicadores,,estimado - verificar,comprar
+A,5,Resistencia 10 kohm,1/4 W,Pull-down de base / general,,estimado - verificar,comprar
+A,5,Resistencia 4.7 kohm,1/4 W,Pull-up 1-Wire DS18B20,,estimado - verificar,comprar
+A,2,Condensador electrolitico,100 uF 16 V,Reserva junto al LED IR,,estimado - verificar,comprar
+A,5,Condensador ceramico,100 nF (104),Desacoplo receptor IR / DS18B20,,estimado - verificar,comprar
+A,1,LED rojo 5 mm,Vf ~2 V,Estado/error,,estimado - verificar,comprar
+A,1,LED verde 5 mm,"Vf ~2.1 V (evitar verde puro de 3 V)",Estado OK,,estimado - verificar,comprar
+A,2,Protoboard,830 puntos MB-102,DevKit a caballo entre dos placas,2.59-4.50 c/u,doc contexto (historico),comprar
+A,1,Jumpers M-M,20 cm paquete,Montaje,1.00-1.50,doc contexto (historico),comprar
+A,1,Jumpers M-H,20 cm paquete,Sensor fuera de la protoboard,1.00-1.50,doc contexto (historico),comprar
+A,1,Cable USB de datos,Conector segun placa,Programacion/alimentacion,2-3,estimado - verificar,comprar
+A,1,Multimetro,DT830B o similar,Mediciones baja tension,6.50,doc contexto (historico),comprar
+A,1,Pelacables + alicate de corte,22-24 AWG,Herramienta,5-8,estimado - verificar,comprar
+A,1,Tira de pines macho,2.54 mm,Por si un modulo la necesita,,estimado - verificar,comprar
+B,1,Sensor T/HR,"GY-SHT31-D (o SHT40) con pines soldados",Temperatura/humedad habitacion,8.50,doc contexto (historico),comprar
+B,1,DS18B20 sumergible,"Encapsulado acero, cable 2-3 m, 3 hilos",Temperatura aire de salida (soft sensor compresor),2.50-4.00,estimado - verificar,comprar
+B,2,UTP CAT5e solido,"metros, 24 AWG cobre (no CCA)",Cable del sensor y puentes,0.50-1.00,estimado - verificar,comprar
+B,1,Medidor USB V/A,USB-A o USB-C segun cable,Medir consumo real,5-8,estimado - verificar,comprar
+B,1,Cargador USB 5 V,">=1 A de marca (verificar si ya tienes)",Alimentacion permanente,,ya disponible?,verificar
+C,1,Perfboard + regletas hembra,Para version soldada,Eliminar contactos a presion,,estimado - verificar,despues de Fase 2
+C,1,Conectores JST-XH,3 y 4 pines,Sensores desmontables,,estimado - verificar,despues de Fase 2
+C,1,Kit de soldadura,Basico THT,Aprender a soldar,10-20,estimado - verificar,opcional
+C,1,Termorretractil,Kit surtido,Cables de sensores,,estimado - verificar,despues de Fase 2
+D,0,KY-005,,Redundante con driver discreto,,,eliminado
+D,0,IP5306 + LiPo + JST-PH + interruptor + 470 uF + cable 22 AWG,,Bateria fuera de alcance (ver auditoria 3.5),,,eliminado

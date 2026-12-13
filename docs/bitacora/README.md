@@ -1,0 +1,8 @@
+# Bitácora
+
+Un archivo por sesión de trabajo, con nombre `AAAA-MM-DD.md`: qué se hizo, mediciones, problemas y quién participó (incluidas las aportaciones del compañero).
+
+| Fecha | Tema |
+|---|---|
+| [2026-12-12](2026-12-12.md) | Planificación, auditoría e identificación del equipo |
+| [2026-12-13](2026-12-13.md) | Prueba preliminar del protocolo IR con un celular: el perfil TCL funciona ✅ |
