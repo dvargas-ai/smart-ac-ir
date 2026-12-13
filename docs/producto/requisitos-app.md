@@ -17,10 +17,10 @@
 
 ## 1. Control [v1]
 1. Encender y apagar.
-2. Temperatura objetivo de 16 a 30 °C, en pasos de 1 °C.
+2. Temperatura objetivo de 16 a 31 °C (el rango del control), en pasos de 1 °C.
 3. Modo: Frío, Seco o Ventilador.
 4. Velocidad del ventilador: Auto, Baja, Media o Alta.
-5. Extras: Swing, Eco, Turbo y Sueño (solo los que el protocolo confirme).
+5. Extras: Swing vertical y horizontal, Eco, Turbo y Sueño. Funciones avanzadas en un lugar secundario: I Feel, luz de la pantalla (Display), silenciar el pitido (Mute), autolimpieza (Clean) y viento suave (Gentle Wind). Aparecen solo las que el protocolo confirme en la fase 1.
 6. Respuesta inmediata al tocar, con indicación de *enviando → enviado*. Si el dispositivo no responde, error con opción de reintentar.
 7. Aviso cuando el estado cambió desde el control físico ("cambiado con el control remoto hace 2 min").
 8. **Escenas** de un toque [v1.1]: "Dormir", "Enfriar rápido", "Ahorro".

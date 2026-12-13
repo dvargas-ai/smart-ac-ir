@@ -19,7 +19,7 @@ Important product realities (the design must handle them honestly)
 - Anything computed by a model (time to reach the target, energy, cost) is an estimate and must show its uncertainty range, never a fake exact number.
 
 Features
-1. Control: power, target temperature 16–30 °C, mode (Cool, Dry, Fan), fan speed (Auto, Low, Medium, High), extras (Swing, Eco, Turbo, Sleep), quick sleep timer, one-tap scenes (e.g. Sleep, Cool fast, Save). Clear feedback: sending → sent, and errors with retry.
+1. Control: power, target temperature 16–31 °C, mode (Cool, Dry, Fan), fan speed (Auto, Low, Medium, High), extras (Swing vertical/horizontal, Eco, Turbo, Sleep), advanced functions in a secondary place (I Feel, display light, mute beep, self-clean, gentle wind), quick sleep timer, one-tap scenes (e.g. Sleep, Cool fast, Save). Clear feedback: sending → sent, and errors with retry.
 2. Live room status: room temperature and humidity, air outlet temperature, estimated compressor state and how long it has been in it, estimated time to reach the target (with range), outdoor temperature, freshness of the data.
 3. History and insights: charts of room vs target vs outlet temperature with compressor-on periods marked (day / week / month), compressor duty cycle, estimated energy (kWh) and cost (USD), usage hours, comparison with last week, CSV export.
 4. Smart alerts: cooling slower than usual (possible dirty filter or open window), filter cleaning reminder, AC left on too long, device offline, and explained suggestions (e.g. "25 °C instead of 23 °C would save ≈12 % with similar comfort"). A one-tap morning question: "How did you sleep? Cold / Good / Hot".
