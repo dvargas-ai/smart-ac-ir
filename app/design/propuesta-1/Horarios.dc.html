@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Smart AC · Horarios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B16}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #070B16; font-family: Inter, system-ui, sans-serif; color: #F1F5FF">
+  <div aria-hidden="true" style="position: absolute; width: 320px; height: 320px; left: -110px; top: 120px; border-radius: 50%; background: {{accent}}; opacity: 0.45; filter: blur(90px)"></div>
+  <div aria-hidden="true" style="position: absolute; width: 300px; height: 300px; right: -140px; bottom: 80px; border-radius: 50%; background: #3B5BDB; opacity: 0.55; filter: blur(90px)"></div>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 56px 20px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; color: rgba(241,245,255,0.72)">Se ejecutan en el dispositivo</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.5px">Horarios</h1>
+      </div>
+      <button aria-label="Nuevo horario" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: {{accent}}; color: #06203A; font-size: 24px; display: flex; align-items: center; justify-content: center">+</button>
+    </div>
+
+    <sc-for list="{{rules}}" as="r" hint-placeholder-count="4">
+      <div style="padding: 16px; border-radius: 24px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); backdrop-filter: blur({{blur}}px) saturate(160%); -webkit-backdrop-filter: blur({{blur}}px) saturate(160%); display: flex; align-items: center; gap: 14px; opacity: {{r.dim}}">
+        <div style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 500; letter-spacing: -0.5px">{{r.time}}</span>
+          <span style="font-size: 14px; font-weight: 500">{{r.name}}</span>
+          <span style="font-size: 12px; color: rgba(241,245,255,0.75)">{{r.detail}}</span>
+        </div>
+        <button role="switch" aria-checked="{{r.on}}" aria-label="Activar horario" onClick="{{r.toggle}}" style="flex: none; width: 52px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: {{r.track}}; padding: 3px; display: flex; justify-content: {{r.align}}">
+          <span style="width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.3)"></span>
+        </button>
+      </div>
+    </sc-for>
+
+    <div style="padding: 14px 16px; border-radius: 22px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.25); display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 13px; font-weight: 500">Límites de seguridad</span>
+      <span style="font-size: 12px; line-height: 1.45; color: rgba(241,245,255,0.75)">Nunca bajar de 20°. Apagado automático tras 10 h seguidas. Funcionan aunque el servidor esté caído.</span>
+    </div>
+
+    <nav style="position: absolute; left: 16px; right: 16px; bottom: 22px; height: 64px; border-radius: 26px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); backdrop-filter: blur({{blur}}px) saturate(160%); -webkit-backdrop-filter: blur({{blur}}px) saturate(160%); display: flex; align-items: center; justify-content: space-around; font-size: 11px">
+      <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(241,245,255,0.72); min-width: 64px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4.9 6l14.2 12M4.9 18L19.1 6"></path></svg>Control</a>
+      <a href="Historial.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(241,245,255,0.72); min-width: 64px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>Historial</a>
+      <a href="Horarios.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: {{accent}}; min-width: 64px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Horarios</a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7DD3FC","options":["#7DD3FC","#5EEAD4","#C4B5FD","#93C5FD"]},"blur":{"editor":"range","default":24,"min":0,"max":48,"step":2,"unit":"px"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { on: [true, true, false, true] }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#7DD3FC';
+    const base = [
+      { time: '18:30', name: 'Enfriar antes de llegar', detail: 'Lun – Vie · Frío 24° · ventilador auto' },
+      { time: '22:30', name: 'Modo dormir', detail: 'Todos los días · 25° · modo sueño' },
+      { time: '13:00', name: 'Siesta', detail: 'Sáb – Dom · 24° durante 2 h' },
+      { time: '06:30', name: 'Apagar', detail: 'Todos los días' }
+    ];
+    return {
+      accent,
+      blur: this.props.blur ?? 24,
+      rules: base.map((r, i) => {
+        const on = this.state.on[i];
+        return { ...r, on: on ? 'true' : 'false', dim: on ? 1 : 0.6, track: on ? accent : 'rgba(255,255,255,0.15)', align: on ? 'flex-end' : 'flex-start', toggle: () => { const n = this.state.on.slice(); n[i] = !n[i]; this.setState({ on: n }); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
