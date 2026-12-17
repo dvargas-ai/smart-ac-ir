@@ -1,6 +1,8 @@
 # PCB de Brisa · especificación v0.1
 
-> Borrador de Claude del 2026-12-17. **Todavía no hay archivos de KiCad**: esto es el plano para dibujarla.
+> Borrador de Claude del 2026-12-17. **Ya existe el proyecto de KiCad 10** en [`kicad/`](kicad/): esquema completo (ERC sin errores) y placa con las piezas colocadas, el contorno, los agujeros y el plano de tierra. **Falta rutear las pistas**, lo que se hará a mano y juntos para aprender.
+
+![Vista 3D de la PCB v0.1 (sin pistas todavía)](vistas/pcb-3d-arriba.png)
 > Junta en una sola placa el circuito que ya funciona en la protoboard (Fase 1) y deja **listos los conectores de la Fase 2**, para fabricarla una sola vez.
 > Circuito explicado conexión por conexión en [`docs/electronica/circuito-actual.md`](../../docs/electronica/circuito-actual.md).
 
@@ -85,12 +87,25 @@ flowchart LR
 | Paso | Quién | Estado |
 |---|---|---|
 | 1. Esta especificación | Claude | ✅ |
-| 2. Instalar KiCad 9 (gratis) | El dueño, con permiso | ⏳ |
-| 3. Dibujar el esquema en KiCad y pasar la revisión eléctrica (ERC) | El dueño y Claude o Codex, **juntos para aprender** | ⏳ |
+| 2. Instalar KiCad 10 (gratis) | Claude, con permiso del dueño (2026-12-17) | ✅ |
+| 3. Dibujar el esquema en KiCad y pasar la revisión eléctrica (ERC) | Claude, generado desde `kicad/diseno.py` | ✅ 0 violaciones · [PDF](vistas/esquema.pdf) |
 | 4. Probar el segundo LED en la protoboard (opcional) | El dueño | ⏳ |
-| 5. Hacer el layout y pasar la revisión de reglas (DRC); vista 3D | Juntos | ⏳ |
+| 5a. Colocar las piezas, contorno de 50 × 84 mm, 4 agujeros M3 y plano de tierra | Claude | ✅ La revisión de reglas (DRC) solo marca las 26 conexiones por rutear |
+| 5b. **Rutear las pistas** (+5V, +3V3 y señales) y repetir la DRC | **El dueño, guiado** | ⏳ |
 | 6. Esperar a que la Fase 2 funcione estable una semana | — | ⏳ |
 | 7. Generar los Gerbers y pedir a JLCPCB o PCBWay (5 placas: ~$2–5 más el envío a Ecuador) | El dueño | ⏳ |
 | 8. Soldar: primero las resistencias (lo más bajo), luego capacitores, transistor, receptor, tiras de pines y borneras | El dueño, con guía de seguridad | ⏳ |
 
-Los archivos de KiCad irán en `hardware/pcb/kicad/` y los de fabricación en `hardware/pcb/fabricacion/`.
+## 7. Cómo regenerar el diseño
+
+`kicad/diseno.py` es la **única fuente de verdad**: piezas, conexiones y posiciones. Si cambias algo ahí, regenera:
+
+```powershell
+cd hardware/pcb/kicad
+python generate_schematic.py
+& "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin\python.exe" generate_pcb.py
+```
+
+⚠️ `generate_pcb.py` **reescribe la placa entera**: úsalo solo antes de rutear. Después de empezar a rutear, los cambios se hacen en KiCad (*Actualizar PCB desde el esquema*).
+
+Para abrirlo: doble clic en `kicad/brisa.kicad_pro`. Los archivos de fabricación (Gerbers) irán en `fabricacion/`.

@@ -60,3 +60,8 @@ desktop.ini
 .playwright-mcp/
 .claude/
 app/*.zip
+
+# Informes de KiCad generados al revisar
+hardware/pcb/kicad/*.rpt
+hardware/pcb/kicad/*-backups/
+hardware/pcb/kicad/fp-info-cache
