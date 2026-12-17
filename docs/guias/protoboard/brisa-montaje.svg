@@ -1001,7 +1001,7 @@
 </g>
 <circle cx="188" cy="442" r="4.6" fill="#1b93a0" stroke="white"/>
 <circle cx="128" cy="426" r="4.6" fill="#1b93a0" stroke="white"/>
-<text x="109" y="409" font-size="11" fill="#182a3e" text-anchor="start" font-weight="700" class="">100 Ω</text>
+<text x="109" y="409" font-size="11" fill="#182a3e" text-anchor="start" font-weight="700" class="">47 Ω</text>
 <path d="M188 458 L212 458" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="188" cy="458" r="4.6" fill="#2069b0" stroke="white"/>
 <circle cx="212" cy="458" r="4.6" fill="#2069b0" stroke="white"/>

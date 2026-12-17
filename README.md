@@ -33,6 +33,8 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 | ![Prototipo de la fase 1 enchufado junto al aire](docs/guias/fotos/prototipo-fase1-instalado-2026-12-16.jpg) | ![LED infrarrojo, transistor 2N2222A y resistencias en la protoboard](docs/guias/fotos/t7-emisor-rearmado-1000117936-2026-12-16.jpg) |
 | ESP32 + protoboard, alimentado por un cargador USB de 5 V. | LED IR de 940 nm controlado por un transistor 2N2222A (470 Ω en la base, 47 Ω en el LED). |
 
+**¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [especificación v0.1](hardware/pcb/README.md)
+
 Esquema y montaje: [esquema eléctrico](docs/guias/protoboard/brisa-esquema.svg) · [montaje en protoboard](docs/guias/protoboard/brisa-montaje.svg) · [guía interactiva paso a paso](docs/guias/protoboard/index.html) · [más de 50 fotos del proceso](docs/guias/fotos/).
 
 ## 🧭 Cómo funciona

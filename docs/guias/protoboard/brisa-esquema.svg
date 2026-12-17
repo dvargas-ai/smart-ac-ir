@@ -56,7 +56,7 @@
 <path d="M802 209 L1106 209 L1106 320" stroke="#ba4c13" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="802" cy="209" r="4" fill="#182a3e" stroke="none"/>
 <rect x="791" y="226" width="22" height="56" fill="#f4e8d6" rx="3" stroke="#a88960"/>
-<text x="818" y="247" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">100 Ω</text>
+<text x="818" y="247" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">47 Ω</text>
 <text x="818" y="268" font-size="13" fill="#486078" text-anchor="start" font-weight="400" class="">H56–I51 · J56 al riel +</text>
 <path d="M802 282 L802 303" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M789 303H815L802 324Z" fill="none" stroke="#182a3e" stroke-width="2.5"/>
