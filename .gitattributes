@@ -1,0 +1,5 @@
+# Estadística de lenguajes de GitHub: contar el código del proyecto, no las guías ni la copia del diseño.
+docs/** linguist-documentation
+app/design/figma-export/** linguist-vendored
+firmware/ir-tx-test/certs/** linguist-vendored
+data-science/data/** linguist-generated
