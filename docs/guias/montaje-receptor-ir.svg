@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="900" height="1000" fill="#f7f3ec"/>
+  <text x="450" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#222">Paso 1 · Receptor IR (protoboard igual que en tu foto)</text>
+  <text x="450" y="66" text-anchor="middle" font-size="16" fill="#555">Solo la parte de arriba de la mitad derecha (filas 0 a 15). Desconecta el USB mientras armas.</text>
+
+  <!-- Bloque A–E y riel derecho -->
+  <rect x="330" y="90" width="300" height="560" rx="10" fill="#fff" stroke="#bbb"/>
+  <rect x="650" y="90" width="110" height="560" rx="10" fill="#fff" stroke="#bbb"/>
+  <line x1="682" y1="100" x2="682" y2="640" stroke="#1e6fd9" stroke-width="3"/>
+  <line x1="740" y1="100" x2="740" y2="640" stroke="#d62828" stroke-width="3"/>
+  <text x="682" y="84" text-anchor="middle" font-size="20" font-weight="700" fill="#1e6fd9">−</text>
+  <text x="740" y="84" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">+</text>
+  <text x="300" y="84" text-anchor="end" font-size="13" fill="#888">canaleta central ←</text>
+
+  <!-- letras -->
+  <g font-size="18" font-weight="700" fill="#444" text-anchor="middle">
+    <text x="370" y="114">A</text><text x="425" y="114">B</text><text x="480" y="114">C</text><text x="535" y="114">D</text><text x="590" y="114">E</text>
+  </g>
+  <!-- filas 0..15: y = 140 + n*32 -->
+  <g font-size="14" fill="#777" text-anchor="end">
+    <text x="345" y="145">0</text><text x="345" y="305">5</text><text x="345" y="465">10</text><text x="345" y="497">11</text><text x="345" y="529">12</text><text x="345" y="625">15</text>
+  </g>
+  <g fill="#555">
+    <!-- agujeros: 16 filas x 5 columnas -->
+    <g id="row"><rect x="364" y="-6" width="12" height="12"/><rect x="419" y="-6" width="12" height="12"/><rect x="474" y="-6" width="12" height="12"/><rect x="529" y="-6" width="12" height="12"/><rect x="584" y="-6" width="12" height="12"/><rect x="676" y="-6" width="12" height="12"/><rect x="734" y="-6" width="12" height="12"/></g>
+    <use href="#row" y="140"/><use href="#row" y="172"/><use href="#row" y="204"/><use href="#row" y="236"/><use href="#row" y="268"/><use href="#row" y="300"/><use href="#row" y="332"/><use href="#row" y="364"/><use href="#row" y="396"/><use href="#row" y="428"/><use href="#row" y="460"/><use href="#row" y="492"/><use href="#row" y="524"/><use href="#row" y="556"/><use href="#row" y="588"/><use href="#row" y="620"/>
+  </g>
+  <!-- filas unidas -->
+  <g fill="none" stroke="#9bd17a" stroke-width="16" stroke-linecap="round" opacity="0.55">
+    <line x1="370" y1="460" x2="590" y2="460"/><line x1="370" y1="492" x2="590" y2="492"/><line x1="370" y1="524" x2="590" y2="524"/>
+  </g>
+
+  <!-- Receptor en A10, A11, A12, ventanita hacia la izquierda -->
+  <rect x="300" y="444" width="52" height="96" rx="6" fill="#9aa3ad" stroke="#333" stroke-width="2"/>
+  <circle cx="318" cy="492" r="14" fill="#222"/>
+  <line x1="352" y1="460" x2="370" y2="460" stroke="#333" stroke-width="3"/>
+  <line x1="352" y1="492" x2="370" y2="492" stroke="#333" stroke-width="3"/>
+  <line x1="352" y1="524" x2="370" y2="524" stroke="#333" stroke-width="3"/>
+  <text x="290" y="465" text-anchor="end" font-size="15" font-weight="700" fill="#222">OUT (señal) → A10</text>
+  <text x="290" y="497" text-anchor="end" font-size="15" font-weight="700" fill="#222">GND (−) → A11</text>
+  <text x="290" y="529" text-anchor="end" font-size="15" font-weight="700" fill="#222">VCC (+) → A12</text>
+  <text x="200" y="420" text-anchor="middle" font-size="14" fill="#555">Ventanita (bolita) mirando</text>
+  <text x="200" y="438" text-anchor="middle" font-size="14" fill="#555">hacia la IZQUIERDA ←</text>
+
+  <!-- Capacitor 104 entre C11 y C12 -->
+  <ellipse cx="480" cy="508" rx="16" ry="20" fill="#d9a066" stroke="#7a4a1d" stroke-width="2"/>
+  <text x="480" y="513" text-anchor="middle" font-size="11" fill="#5a3410">104</text>
+  <text x="510" y="580" font-size="13" fill="#7a4a1d">capacitor 104: C11 y C12</text>
+
+  <!-- Cables -->
+  <path d="M590 524 C 640 524, 700 530, 740 530" fill="none" stroke="#d62828" stroke-width="6" stroke-linecap="round"/>
+  <path d="M590 492 C 630 492, 660 492, 682 492" fill="none" stroke="#1e6fd9" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="590" cy="524" r="7" fill="#d62828"/><circle cx="740" cy="530" r="7" fill="#d62828"/>
+  <circle cx="590" cy="492" r="7" fill="#1e6fd9"/><circle cx="682" cy="492" r="7" fill="#1e6fd9"/>
+  <!-- cable señal -->
+  <circle cx="590" cy="460" r="7" fill="#f2b705"/>
+  <path d="M590 460 C 620 420, 800 400, 830 700" fill="none" stroke="#f2b705" stroke-width="6" stroke-linecap="round"/>
+  <!-- alimentación desde ESP32 -->
+  <circle cx="740" cy="236" r="7" fill="#d62828"/><circle cx="682" cy="236" r="7" fill="#1e6fd9"/>
+  <path d="M740 236 C 780 236, 800 500, 790 700" fill="none" stroke="#d62828" stroke-width="6" stroke-dasharray="2 0" stroke-linecap="round"/>
+  <path d="M682 236 C 640 260, 760 520, 760 700" fill="none" stroke="#1e6fd9" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- ESP32 -->
+  <rect x="560" y="700" width="320" height="170" rx="12" fill="#1c1c1c"/>
+  <rect x="580" y="725" width="120" height="110" rx="4" fill="#c9c9c9"/>
+  <text x="640" y="785" text-anchor="middle" font-size="16" font-weight="700" fill="#333">ESP32</text>
+  <rect x="855" y="760" width="25" height="40" fill="#999"/><text x="868" y="820" text-anchor="middle" font-size="11" fill="#ccc">USB</text>
+  <circle cx="790" cy="710" r="7" fill="#d62828" stroke="#fff"/><text x="790" y="752" text-anchor="middle" font-size="13" font-weight="700" fill="#ff8a8a">3V3</text>
+  <circle cx="760" cy="710" r="7" fill="#1e6fd9" stroke="#fff"/><text x="752" y="752" text-anchor="middle" font-size="13" font-weight="700" fill="#8ab4ff">GND</text>
+  <circle cx="830" cy="860" r="7" fill="#f2b705" stroke="#fff"/><text x="830" y="845" text-anchor="middle" font-size="13" font-weight="700" fill="#f2d35c">D27</text>
+
+  <!-- Leyenda -->
+  <g font-size="15" fill="#222">
+    <text x="30" y="700" font-weight="700">Cables:</text>
+    <text x="30" y="726"><tspan fill="#d62828" font-weight="700">Rojo</tspan> macho-macho: E12 → riel + (rojo)</text>
+    <text x="30" y="750"><tspan fill="#1e6fd9" font-weight="700">Azul</tspan> macho-macho: E11 → riel − (azul)</text>
+    <text x="30" y="774"><tspan fill="#d62828" font-weight="700">Rojo</tspan> macho-hembra: 3V3 del ESP32 → riel +</text>
+    <text x="30" y="798"><tspan fill="#1e6fd9" font-weight="700">Azul</tspan> macho-hembra: GND del ESP32 → riel −</text>
+    <text x="30" y="822"><tspan fill="#c99400" font-weight="700">Amarillo</tspan> macho-hembra: D27 del ESP32 → E10</text>
+    <text x="30" y="846" font-size="13" fill="#555">3V3 = esquina junto al USB, lado del botón BOOT; GND está a su lado.</text>
+    <text x="30" y="866" font-size="13" fill="#555">D27 = 6.º pin contando desde el USB, lado del botón EN.</text>
+    <text x="30" y="890" font-size="13" fill="#555">Los colores de tus cables no importan; importan los agujeros.</text>
+    <text x="30" y="910" font-size="13" fill="#555">Ojo: el riel tiene un corte a la mitad (fila ~30). Usa solo la parte de arriba.</text>
+  </g>
+  <text x="450" y="960" text-anchor="middle" font-size="16" font-weight="700" fill="#b00">Nunca uses el pin VIN. Antes de enchufar el USB, mándame una foto.</text>
+</svg>

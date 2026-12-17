@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brisa · Montaje infrarrojo</title>
+<style>
+:root{color-scheme:light;--ink:#172823;--muted:#4d6259;--line:#d5dfd7;--accent:#006352}
+*{box-sizing:border-box}body{margin:0;background:#f2f5ef;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:24px clamp(14px,4vw,44px)}h1,h2,p{margin:0}h1{font-size:clamp(1.75rem,5vw,2.7rem);line-height:1.12}h2{font-size:1.22rem}.muted,small{color:var(--muted)}small{display:block;margin-top:4px}
+header{margin-bottom:18px}.tabs,.controls{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;color:inherit;border:1px solid var(--line);background:white;min-height:44px;border-radius:10px;padding:6px 12px}button:not(:disabled),select{cursor:pointer}button[aria-pressed=true],button.primary{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #bd6200;outline-offset:3px}.warning{background:#fff3d9;border:1px solid #e5bc70;border-radius:12px;padding:10px 13px;margin:12px 0 16px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:14px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:14px}.workbench{background:#ede6d9}.diagram{display:block;width:100%;height:auto;max-height:760px;margin-top:8px}.diagram text,.detail text{font-family:system-ui,sans-serif;font-weight:650;dominant-baseline:middle;text-anchor:middle}
+.step-copy{display:grid;gap:12px}.counter{color:var(--accent);font-size:.85rem;font-weight:700}.box{padding:9px 12px;border-radius:9px;background:#edf5ef}.box p{margin-top:3px}.detail{width:100%;max-height:130px;display:block;background:#f5f7f4;border-radius:10px;margin-top:4px}
+.accent{color:var(--accent)}.controls{margin-top:2px}.controls button:last-child{margin-left:auto}label.check{display:flex;gap:8px;align-items:flex-start}input{accent-color:var(--accent);margin-top:6px}
+#options{margin-top:10px}#options label{display:grid;gap:5px}.notes{margin-top:12px}details{padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}summary{cursor:pointer;font-weight:600}details p{margin-top:6px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.step-copy{grid-row:1}.diagram{max-height:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Montaje infrarrojo de Brisa</h1><p class="muted">Vista desde arriba de tu MB-102 y el ESP32, con el USB a la derecha.</p></header>
+<nav class="tabs" aria-label="Etapa">
+<button type="button" id="receiver" aria-pressed="true">F1.1 · Receptor</button>
+<button type="button" id="emitter" aria-pressed="false">F1.2 · Emisor</button>
+</nav>
+<p class="warning"><strong>Alto antes de enchufar.</strong> Cablea con el USB desconectado y espera la revisión de una foto antes de energizar. Si hay calor, olor raro o el LED rojo se apaga, desconecta el USB.</p>
+<div class="layout">
+  <div class="card workbench">
+    <button type="button" id="zoom" aria-pressed="false">Acercar zona de trabajo</button>
+    <svg id="diagram" class="diagram" role="img" aria-labelledby="diagram-title"></svg>
+    <small>Izquierda J–F con 60 arriba. Derecha E–A con 0 arriba. Los números de los rieles indican el orden de sus agujeros desde arriba.</small>
+  </div>
+  <section class="card step-copy" aria-labelledby="heading">
+    <div id="options" hidden>
+      <label>Orden confirmado del transistor (cara plana al frente, patas hacia abajo)
+        <select id="pin-order">
+          <option value="">Pendiente de identificar</option>
+          <option>EBC</option><option>CBE</option><option>BEC</option><option>BCE</option><option>ECB</option><option>CEB</option>
+        </select>
+      </label>
+    </div>
+    <div aria-live="polite">
+      <div id="counter" class="counter"></div>
+      <h2 id="heading"></h2>
+      <p id="action"></p>
+    </div>
+    <div id="detail-card" hidden>
+      <strong>Vista de cerca</strong>
+      <svg id="detail" class="detail" viewBox="0 0 240 108" role="img" aria-label="Orientación y patas de la pieza"></svg>
+      <small id="why"></small>
+    </div>
+    <div class="box"><label class="check"><input type="checkbox" id="checked"><span><strong>¿Qué debo ver?</strong> <span id="expected"></span></span></label></div>
+    <div class="box" id="meter-card" hidden><strong>Medición con multímetro</strong><p id="meter"></p></div>
+    <div class="controls"><button type="button" id="prev">Anterior</button><button type="button" id="next" class="primary">Siguiente</button><button type="button" id="final" aria-pressed="false">Vista final</button></div>
+  </section>
+</div>
+<details class="notes">
+  <summary>Cómo leer esta protoboard y trabajar con seguridad</summary>
+  <p>En cada fila se unen internamente los cinco agujeros de una mitad. La ranura separa ambas mitades. Los rieles son las tiras con signos + y −. En esta placa se ve un corte cerca del centro. Confírmalo sin USB.</p>
+  <p>El receptor se alimenta desde 3V3 en el riel derecho. VIN se reserva para el emisor, en el riel izquierdo, y se comprueba con el multímetro. GND es el retorno común. Nunca unas directamente un + con GND ni los dos rieles + entre sí.</p>
+  <p>Apoya las piezas en madera seca. Coloca cada punta del multímetro sobre un solo contacto. Usa ohmios o diodo con el USB desconectado. Antes de usar el receptor o el transistor, confirma la identificación y el orden de sus patas con una foto y su ficha, o medición según la pieza.</p>
+</details>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const topPins = 'D23 D22 TX0 RX0 D21 D19 D18 D5 TX2 RX2 D4 D2 D15 GND 3V3'.split(' ');
+const bottomPins = 'EN VP VN D34 D35 D32 D33 D25 D26 D27 D14 D12 D13 GND VIN'.split(' ');
+const columns = { J: 188, I: 203, H: 218, G: 233, F: 248, E: 278, D: 293, C: 308, B: 323, A: 338 };
+const rowY = (row) => 53 + row * 9.2;
+const hole = (column, row) => [columns[column], rowY(column <= 'E' ? row : 60 - row)];
+const rail = (side, sign, number) => [
+  (side === 'left' ? 144 : 363) + (sign === '+' ? 17 : 0),
+  number <= 25 ? rowY((number - 1) + Math.floor((number - 1) / 5))
+    : rowY(31 + (number - 26) + Math.floor((number - 26) / 5)),
+];
+const pin = (name, bottom = false) => [467 + (bottom ? bottomPins : topPins).indexOf(name) * 21.5, bottom ? 237 : 140];
+const rect = (x,y,w,h,fill,r=0,stroke='none') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}"/>`;
+const circle = ([x,y],r,fill,stroke='none',width=1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+const text = (x,y,value,size=11,fill='#24332d') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${value}</text>`;
+const line = ([x,y],[u,v],color,width=2) => `<path d="M${x} ${y}L${u} ${v}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round"/>`;
+function socket([x,y]) {
+  return rect(x-3.6,y-3.5,7.2,7,'#d4dbe0',1) + rect(x-2.05,y-2,4.1,4,'#24303a',0.6);
+}
+function board() {
+  let svg = rect(121,19,281,620,'#f9faf8',10,'#bfc7c1') + rect(256,23,14,611,'#d6ded9',3);
+  for (const [column,x] of Object.entries(columns)) {
+    svg += text(x,32,column,10) + text(x,628,column <= 'E' ? 'FGHIJ'['EDCBA'.indexOf(column)] : 'ABCDE'['JIHGF'.indexOf(column)],10);
+    for (let row=-1;row<=61;row++) svg += socket([x,rowY(row)]);
+  }
+  for (let row=0;row<=60;row+=5) {
+    svg += text(176,rowY(row),60-row,8) + text(351,rowY(row),row,8);
+  }
+  for (const side of ['left','right']) for (const sign of ['-','+']) {
+    const x = rail(side,sign,1)[0] + (sign === '+' ? 8 : -8);
+    const color = sign === '+' ? '#b72f38' : '#236697';
+    svg += text(x,31,sign,14,color)+text(x,628,sign,14,color);
+    svg += line([x,43],[x,315],color,1.8) + line([x,331],[x,610],color,1.8);
+    for (let n=1;n<=50;n++) svg += socket(rail(side,sign,n));
+  }
+  return svg + text(420,327,'Corte',10) + text(264,650,'MB-102 · vista superior',13);
+}
+function esp32() {
+  let svg = rect(437,124,365,129,'url(#pcb)',8,'#18282c');
+  for (const x of [448,790]) for (const y of [135,242]) svg += circle([x,y],4.5,'#bdac8c','#939c9b');
+  svg += rect(456,159,124,63,'url(#metal)',4,'#aab8b9')+rect(457,160,27,61,'#29353a',2);
+  svg += `<path d="M462 165h15v10h-15v11h15v10h-15v12h15v9" fill="none" stroke="#687478" stroke-width="2"/>`;
+  svg += text(531,186,'ESP-WROOM-32',10,'#293839') + rect(668,174,37,31,'#151c27',3,'#87919a') + text(686,190,'CP2102',8,'#d3dbdb');
+  for (const x of [593,608,625,646,727]) for (const y of [174,207]) svg += rect(x,y,8,11,'#707f83',1,'#b7bdbc');
+  svg += rect(778,173,33,30,'url(#metal)',3,'#8c9999') + rect(805,179,5,18,'#293238',1);
+  svg += rect(755,153,19,12,'#899399',2)+rect(755,213,19,12,'#899399',2)+text(743,159,'BOOT',7,'#eef4ef')+text(743,220,'EN',7,'#eef4ef');
+  for (const bottom of [false,true]) for (const [index,name] of (bottom ? bottomPins : topPins).entries()) {
+    const point = [467+index*21.5,bottom ? 237 : 140];
+    svg += circle(point,3.5,'#cbd1d1','#796638') + text(point[0],point[1]+(bottom ? -10 : 10),name,7.5,'#f1f5f3');
+  }
+  return svg + text(624,271,'ESP32 DevKit V1',13) + text(814,189,'USB →',10);
+}
+const piece = (kind,points,extra) => ({kind,points,extra});
+const colors = { signal:'#08815e', power:'#be3542', ground:'#39444d', five:'#82419a', tx:'#b76b0b' };
+const lead = (start,end) => line(start,end,'#68787d',2.4);
+function drawPiece(part) {
+  const {kind, points, extra} = part;
+  if (!points.length) return '';
+  const [start,end] = points;
+  if (kind === 'probe') return points.map((point,index) => circle(point,5.6,index ? '#25313a' : '#db3e46','#fff',1.8)).join('');
+  if (kind === 'wire') {
+    const delta = end[0] > start[0] ? 1 : -1;
+    const [x,y] = start, [u,v] = end;
+    const path = `M${x} ${y} C${x+delta*42} ${y-36},${u-delta*30} ${v-36},${u} ${v}`;
+    return `<path d="${path}" stroke="#fff" stroke-width="5.8" fill="none"/><path d="${path}" stroke="${extra}" stroke-width="3.5" fill="none"/>`;
+  }
+  if (kind === 'resistor') {
+    const x = (start[0]+end[0])/2, y = (start[1]+end[1])/2;
+    return lead(start,end)+`<g transform="translate(${x} ${y}) rotate(90)">${drawBands(extra)}</g>`;
+  }
+  const [cx,cy] = kind === 'receiver' ? [319,end[1]] : kind === 'transistor' ? [265,end[1]] :
+    [(start[0]+end[0])/2-8,(start[1]+end[1])/2];
+  const radius = kind === 'electro' ? 12 : 10;
+  return points.map((point,index) => lead(point,[cx+(index-(points.length-1)/2)*4,cy])).join('') +
+    (kind === 'receiver' ? rect(cx-10,cy-13,20,26,'url(#metal)',4,'#455860')+circle([cx-10,cy],6,'#262d38') :
+      kind === 'transistor' ? rect(cx-8,cy-10,16,20,'#21252c',3)+text(cx,cy,'Q',8,'white') :
+      kind === 'ceramic' ? circle([cx,cy],radius,'#b77b54')+text(cx,cy,'104',7,'#1f1510') :
+      kind === 'electro' ? circle([cx,cy],radius,'#283b38','#64756d')+line([cx-2,cy-8],[cx-2,cy+8],'#cfd7bc',4)+text(cx,cy,'−',8,'#fff') :
+      circle([cx,cy],radius,'#e4f3f9','#7a9ca8')+circle([cx-2,cy-2],3,'white'));
+}
+function drawBands(value) {
+  const bands = { 47:['#e7c23b','#735198','#24272b'], 100:['#764b31','#272a30','#764b31'], 470:['#e8c447','#785197','#764b31'], 10000:['#764b31','#272a30','#d46a25'] }[value];
+  return rect(-14,-5.5,28,11,'#e8d2a5',4,'#ad946f') +
+    [...bands,'#9d751b'].map((color,index) => rect([-9,-4,1,9][index],-4.8,2.8,9.6,color,0.5)).join('');
+}
+const step = (title,action,expected,options={}) => ({title,action,expected,...options});
+const right = (sign,n) => rail('right',sign,n);
+const left = (sign,n) => rail('left',sign,n);
+const rxGround = piece('wire',[pin('GND'),right('-',1)],colors.ground);
+const rxPower = piece('wire',[pin('3V3'),right('+',1)],colors.power);
+const rxSensor = piece('receiver',[hole('A',8),hole('A',9),hole('A',10)]);
+const rxCap = piece('ceramic',[hole('D',9),hole('D',10)]);
+const rxWires = [
+ piece('wire',[hole('C',9),right('-',2)],colors.ground),
+ piece('wire',[hole('C',10),right('+',2)],colors.power),
+ piece('wire',[hole('C',8),pin('D27',true)],colors.signal),
+];
+const rxSteps = [
+ step('Orienta la protoboard','Pon la protoboard como en el dibujo, con la A arriba a la derecha.','El 0 queda arriba del lado derecho. El 60 queda arriba del lado izquierdo.'),
+ step('Comprueba el corte del riel derecho','Mide entre el primer y el último agujero del riel azul derecho, con el USB suelto.','Los dos puntos quedan a lados opuestos del corte.',{part:piece('probe',[right('-',1),right('-',50)]),meter:'Usa Ω 200 y dos jumpers. Junta primero las puntas para ver qué marca cerca de cero. Entre los extremos espera circuito abierto, normalmente «1» u «OL».'}),
+ step('Cable de tierra','Usa un cable macho a hembra. Pon el extremo con huequito en la patilla larga que sale por debajo de GND y el extremo con punta en el primer agujero del riel azul derecho.','La etiqueta GND queda junto a 3V3 en la cara superior. El cable hembra se sujeta en la cara inferior.',{part:rxGround,keep:true}),
+ step('Cable de 3,3 V','Une 3V3 al primer agujero del riel rojo derecho.','El riel rojo derecho queda dedicado a 3,3 V.',{part:rxPower,keep:true}),
+ step('Comprueba los rieles sin corriente','Mide entre el riel rojo y azul derechos antes de enchufar.','Las puntas están separadas y el USB sigue desconectado.',{part:piece('probe',[right('+',3),right('-',3)]),meter:'En Ω 200, una lectura que se queda cerca de cero indica un posible corto. Detén la prueba y revisa el cableado.'}),
+ step('Mide los 3,3 V del riel','Conecta el USB solo después de la revisión de la foto y mide los rieles derechos.','Todavía están puestos únicamente los dos cables de los rieles.',{part:piece('probe',[right('+',3),right('-',3)]),meter:'En V DC, escala 20 V: roja al riel +, negra al −. Espera 3,2–3,4 V. Si da 0, negativo o fuera del rango, desconecta y revisa.'}),
+ step('Desenchufa el USB','Desconecta el USB del ESP32 antes de colocar el receptor.','El ESP32 queda sin alimentación.'),
+ step('Coloca el receptor','Tras confirmar sus patas, pon OUT en A8, GND en A9 y VCC en A10, con la bolita hacia la ranura central.','Cada pata está en una fila diferente.',{part:rxSensor,keep:true,orient:'Mirando la bolita de frente y con las patas hacia abajo, el VS1838B tiene OUT, GND y VCC de izquierda a derecha.'}),
+ step('Coloca el capacitor «104»','Pon una pata en D9 y la otra en D10 para dejar libre la lente del receptor.','El capacitor de 100 nF queda entre tierra y alimentación.',{part:rxCap,keep:true,orient:'El «104» no tiene polaridad. Ayuda a mantener estable la alimentación del receptor.'}),
+ step('Conecta la tierra del receptor','Une C9 al agujero justo debajo del cable blanco, en la misma columna del riel azul derecho.','El cable une la fila de GND al riel −.',{part:rxWires[0],keep:true}),
+ step('Conecta la alimentación del receptor','Une C10 al agujero justo debajo del cable verde, en la misma columna del riel rojo derecho.','El cable une VCC a 3,3 V.',{part:rxWires[1],keep:true}),
+ step('Conecta la señal del receptor','Une C8 a D27 en la fila de abajo del ESP32.','El cable sale de la fila de OUT.',{part:rxWires[2],keep:true}),
+ step('Comprueba el receptor sin corriente','Con el USB desconectado, comprueba si hay un corto entre E10 y E9.','E9 queda en la fila de tierra del receptor y E10 en la de VCC.',{part:piece('probe',[hole('E',10),hole('E',9)]),meter:'En Ω 200, una lectura que se queda cerca de cero indica un posible corto. Pide revisar el cableado antes de enchufar.'}),
+ step('Mide la alimentación del receptor','Mide VCC respecto de GND tras revisar la foto del montaje y autorizar el USB.','Las puntas tocan E10 y E9, que quedan libres.',{part:piece('probe',[hole('E',10),hole('E',9)]),meter:'En V DC 20, espera unos 3,3 V. Desconecta el USB si la lectura no coincide.'}),
+ step('Mide OUT en reposo','Mide E8 respecto de E9 con el control sin pulsar.','El receptor queda listo para probar la lectura IR.',{part:piece('probe',[hole('E',8),hole('E',9)]),meter:'En V DC 20, se espera un nivel alto cerca de 3,3 V si el receptor validado funciona así. Un multímetro puede no mostrar pulsos breves. La lectura IR se comprueba por el puerto serie.'})
+];
+const txGround = piece('wire',[pin('GND',true),left('-',1)],colors.ground);
+const txPower = piece('wire',[pin('VIN',true),left('+',1)],colors.five);
+const txCap = piece('electro',[left('+',7),left('-',7)]);
+const txLed = piece('led',[hole('J',51),hole('J',49)]);
+function emitterSteps(order) {
+  const numbered = (name) => 47-order.indexOf(name);
+  return [
+    step('Comprueba el riel izquierdo','Mide el corte del riel azul izquierdo con el USB desconectado.','Los dos puntos están a lados opuestos del corte.',{part:piece('probe',[left('-',1),left('-',50)]),meter:'En Ω 200, entre esos extremos espera «1» u «OL». Mantén separado el riel rojo izquierdo del derecho.'}),
+    step('Identifica las patas del transistor','Lee el marcado de la cara plana antes de elegir el orden en la guía.','La cara plana mira hacia ti y las patas apuntan hacia abajo.',{part:piece('transistor',[]),orient:'B es base, C colector y E emisor. El orden depende del fabricante. Usa la ficha del marcado y verifica con el multímetro.',meter:'Con el transistor retirado y el multímetro en hFE, usa el lado NPN para corroborar el orden de la ficha. No identifiques las patas únicamente por un rango de ganancia.'}),
+    step('Identifica el LED infrarrojo','Prueba el LED suelto en modo diodo.','La pata larga suele ser el ánodo (+). El lado plano suele quedar del lado del cátodo (−).',{part:piece('led',[]),orient:'El LED envía la señal infrarroja al aire acondicionado.',meter:'Roja al ánodo y negra al cátodo. Es típico ver alrededor de 1,0–1,3 V para un LED IR. Al invertir las puntas se espera «1» u «OL».'}),
+    step('Mide la resistencia de 470 Ω','Mide la resistencia seleccionada para la base del transistor.','Bandas amarillo, violeta, marrón y dorado si es de cuatro bandas.',{part:piece('resistor',[],470),orient:'Limita la corriente que sale de D23.',meter:'En Ω 2k, mide la pieza suelta. Si es de ±5 %, acepta aproximadamente 447–494 Ω.'}),
+    step('Mide la resistencia de 10 kΩ','Mide la resistencia que irá entre la base y tierra.','Bandas marrón, negro, naranja y dorado si es de cuatro bandas.',{part:piece('resistor',[],10000),orient:'Mantiene apagado el transistor cuando D23 está en reposo.',meter:'En Ω 20k, mide la pieza suelta. Si es de ±5 %, acepta 9,5–10,5 kΩ.'}),
+    step('Mide la resistencia de 100 Ω','Mide la resistencia que irá en serie con el LED.','Bandas marrón, negro, marrón y dorado si es de cuatro bandas.',{part:piece('resistor',[],100),orient:'Limita la corriente del LED. Antes de usarla, confirma la corriente permitida por la ficha de tu LED.',meter:'En Ω 2k, espera aproximadamente 95–105 Ω si es de ±5 %.'}),
+    step('Cable de tierra izquierdo','Une el GND de abajo al primer agujero del riel azul izquierdo.','Este retorno pertenece al emisor.',{part:txGround,keep:true}),
+    step('Cable VIN','Une VIN al primer agujero del riel rojo izquierdo, con el USB desconectado.','El riel rojo derecho de 3,3 V queda separado.',{part:txPower,keep:true}),
+    step('Mide el riel del emisor','Después de la revisión de la foto, mide el riel izquierdo con alimentación USB.','El emisor sigue sin montar.',{part:piece('probe',[left('+',3),left('-',3)]),meter:'En V DC 20: roja a + y negra a −. Confirma la tensión real en VIN con USB. Si no se acerca a 5 V, desconecta y revisa antes de montar.'}),
+    step('Desconecta el USB','Desenchufa el ESP32 antes de conectar el transistor o el LED.','La placa queda sin alimentación.'),
+    step('Coloca el transistor','Pon las patas en H47, H46 y H45, en ese orden de arriba abajo, con la cara plana hacia el borde izquierdo.','Cada pata queda en una fila diferente.',{part:piece('transistor',[hole('H',47),hole('H',46),hole('H',45)],order),keep:true,requiresOrder:true,orient:'Con la cara plana hacia el borde izquierdo, la pata izquierda del transistor va en H47, la central en H46 y la derecha en H45.'}),
+    step('Conecta D23','Une D23 a H54.','Esta será la salida de la señal del emisor.',{part:piece('wire',[pin('D23'),hole('H',54)],colors.tx),keep:true,requiresOrder:true}),
+    step('Conecta la resistencia de 470 Ω',`Pon la resistencia entre I54 e I${numbered('B')}.`,'Conecta la fila de D23 a la fila de la base.',{part:piece('resistor',[hole('I',54),hole('I',numbered('B'))],470),keep:true,requiresOrder:true,orient:'La resistencia se puede poner en cualquiera de los dos sentidos.'}),
+    step('Conecta la resistencia de 10 kΩ',`Pon la resistencia entre G${numbered('B')} y G40.`,'Un extremo queda en la misma fila que la base.',{part:piece('resistor',[hole('G',numbered('B')),hole('G',40)],10000),keep:true,requiresOrder:true,orient:'G40 se conectará a tierra en el paso siguiente.'}),
+    step('Lleva la resistencia a tierra','Une F40 al décimo agujero del riel azul izquierdo.','Esa fila queda a GND.',{part:piece('wire',[hole('F',40),left('-',10)],colors.ground),keep:true,requiresOrder:true}),
+    step('Conecta el emisor a tierra',`Une F${numbered('E')} al noveno agujero del riel azul izquierdo.`,'El emisor (E) del transistor queda a GND.',{part:piece('wire',[hole('F',numbered('E')),left('-',9)],colors.ground),keep:true,requiresOrder:true}),
+    step('Coloca el LED','Pon el ánodo en J51 y el cátodo en J49.','La pata larga y el lado plano coinciden con la identificación previa.',{part:txLed,keep:true,requiresOrder:true,orient:'Ánodo (+) en J51. Cátodo (−) en J49. Deja que el LED apunte fuera de la placa.'}),
+    step('Une el LED al colector',`Une I49 a I${numbered('C')}.`,'El cátodo queda conectado al colector (C).',{part:piece('wire',[hole('I',49),hole('I',numbered('C'))],colors.tx),keep:true,requiresOrder:true}),
+    step('Conecta la resistencia de 100 Ω','Pon la resistencia entre I51 y H56.','Queda en serie con el ánodo del LED.',{part:piece('resistor',[hole('I',51),hole('H',56)],100),keep:true,requiresOrder:true,orient:'La resistencia limita la corriente de cada pulso.'}),
+    step('Lleva VIN a la resistencia','Une J56 al segundo agujero del riel rojo izquierdo.','VIN llega a la resistencia y de ahí al LED.',{part:piece('wire',[hole('J',56),left('+',2)],colors.five),keep:true,requiresOrder:true}),
+    step('Coloca el capacitor de 100 µF','Pon la pata + en el séptimo agujero rojo izquierdo y la pata con la franja − en el séptimo azul izquierdo.','La franja del capacitor queda del lado del riel azul.',{part:txCap,keep:true,requiresOrder:true,orient:'El capacitor actúa como reserva durante los pulsos del LED. Su franja marca el negativo.'}),
+    step('Revisa el montaje del emisor','Envía una foto frontal del emisor antes de energizarlo.','Los dos rieles + quedan separados. El LED está en serie con la resistencia.',{requiresOrder:true,meter:'Sin USB y en Ω 200, verifica que no se mantenga una lectura cerca de cero entre + y − del riel izquierdo.'})
+  ];
+}
+function closeup(part, order) {
+  const kind = part.kind;
+  const leads = (positions) => positions.map(x => line([x,48],[x,82],'#819094',3)).join('');
+  const labels = (positions,names) => positions.map((x,i)=>text(x,96,names[i],11)).join('');
+  if (kind === 'resistor') {
+    const descriptions={100:'Marrón · Negro · Marrón · Dorado',470:'Amarillo · Violeta · Marrón · Dorado',10000:'Marrón · Negro · Naranja · Dorado'};
+    return line([26,46],[214,46],'#819094',3)+`<g transform="translate(120 46) scale(3)">${drawBands(part.extra)}</g>`+text(120,85,descriptions[part.extra],10);
+  }
+  if (kind === 'receiver') {
+    return leads([84,120,156])+rect(71,14,98,49,'#aebbc0',8,'#66767d')+circle([120,37],19,'#232a32')+circle([116,32],6,'#49555f')+labels([84,120,156],['OUT','GND','VCC']);
+  }
+  if (kind === 'transistor') {
+    return leads([92,120,148])+rect(77,13,86,49,'#26312f',9)+text(120,38,'Cara plana',11,'white')+labels([92,120,148],order ? [...order] : ['?','?','?']);
+  }
+  if (kind === 'electro') {
+    return leads([98,142])+rect(82,12,76,51,'#293d36',7)+rect(132,12,18,51,'#c9d6c0',2)+text(141,39,'−',13)+labels([98,142],['+','−']);
+  }
+  if (kind === 'ceramic') return leads([98,142])+circle([120,37],26,'#bf8d64','#895f42')+text(120,39,'104',16)+text(120,95,'Sin polaridad',10);
+  return line([100,49],[100,88],'#819094',3)+line([141,49],[141,76],'#819094',3)+
+    '<path d="M90 60V39a29 29 0 0 1 58 0v21Z" fill="#dcecf4" stroke="#718991"/>'+labels([100,141],['Ánodo +','Cátodo −']);
+}
+let stage = 'receiver';
+let current = 0;
+let showingFinal = false;
+let zoom = false;
+function render() {
+  const confirmedOrder = $('pin-order').value;
+  const steps = stage === 'receiver' ? rxSteps : emitterSteps(confirmedOrder || 'EBC');
+  const currentStep = steps[current];
+  const blocked = stage === 'emitter' && currentStep.requiresOrder && !confirmedOrder;
+  $('options').hidden = stage !== 'emitter';
+  $('receiver').setAttribute('aria-pressed', stage === 'receiver');
+  $('emitter').setAttribute('aria-pressed', stage === 'emitter');
+  $('counter').textContent = showingFinal ? 'Montaje completo · referencia' : `Paso ${current+1} de ${steps.length}`;
+  $('heading').textContent = showingFinal ? 'Vista final de ' + (stage === 'receiver' ? 'receptor' : 'emisor') : currentStep.title;
+  $('action').textContent = showingFinal ? 'Compara esta vista con una foto tomada desde arriba antes de enchufar.' :
+    blocked ? 'Confirma el orden de patas del transistor para ver las conexiones de este paso.' : currentStep.action;
+  $('expected').textContent = showingFinal ? 'Las conexiones llegan a sus filas. Los rieles de 3,3 V y VIN están separados.' :
+    blocked ? 'El selector de patas muestra el orden verificado.' : currentStep.expected;
+  $('meter-card').hidden = showingFinal || blocked || !currentStep.meter;
+  $('meter').textContent = currentStep.meter || '';
+  $('detail-card').hidden = showingFinal || blocked || !currentStep.orient;
+  $('why').textContent = currentStep.orient || '';
+  $('detail').innerHTML = currentStep.orient ? closeup(currentStep.part,confirmedOrder) : '';
+  $('prev').disabled = showingFinal || current === 0;
+  $('next').disabled = showingFinal || blocked || current === steps.length-1;
+  $('final').disabled = stage === 'emitter' && !confirmedOrder;
+  $('final').setAttribute('aria-pressed',showingFinal);
+  $('zoom').setAttribute('aria-pressed',zoom);
+  const retained = (showingFinal ? steps : steps.slice(0,current)).filter(item => item.keep).map(item => item.part);
+  const earlier = stage === 'emitter' ? rxSteps.filter(item=>item.keep).map(item=>item.part) : [];
+  const active = !showingFinal && !blocked ? currentStep.part : null;
+  const endpoints = active?.points || [];
+  const minY = Math.min(140,...endpoints.map(point=>point[1]));
+  const maxY = Math.max(256,...endpoints.map(point=>point[1]));
+  $('diagram').setAttribute('viewBox',zoom && !showingFinal ? `115 ${Math.max(14,minY-65)} 727 ${Math.max(245,maxY-minY+108)}` : '108 13 735 649');
+  $('diagram').innerHTML = `
+    <title id="diagram-title">${stage === 'receiver' ? 'Receptor' : 'Emisor'} · ${currentStep.title}</title>
+    <defs><linearGradient id="metal"><stop stop-color="#8c9da3"/><stop offset=".48" stop-color="#e3eaeb"/><stop offset="1" stop-color="#a4afb4"/></linearGradient><linearGradient id="pcb" x2="1" y2="1"><stop stop-color="#17262d"/><stop offset="1" stop-color="#091419"/></linearGradient></defs>
+    ${board()}${esp32()}
+    ${text(154,16,'VIN / GND',9,'#704481')}${text(370,16,'3V3 / GND',9,'#a32936')}
+    <g opacity="${showingFinal ? 1 : .52}">${[...earlier,...retained].map(drawPiece).join('')}</g>
+    ${active ? drawPiece(active) : ''}
+    ${endpoints.map(point=>circle(point,8,'none','#d47805',2.4)).join('')}
+  `;
+}
+function changeStage(next) {
+  stage = next; current = 0; showingFinal = false; $('checked').checked = false; render();
+}
+$('receiver').onclick = () => changeStage('receiver');
+$('emitter').onclick = () => changeStage('emitter');
+$('prev').onclick = () => { current--; $('checked').checked=false; render(); };
+$('next').onclick = () => { current++; $('checked').checked=false; render(); };
+$('final').onclick = () => { showingFinal = !showingFinal; $('checked').checked=false; render(); };
+$('zoom').onclick = () => { zoom = !zoom; render(); };
+$('pin-order').onchange = () => { if (!$('pin-order').value) showingFinal=false; render(); };
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="704" viewBox="0 0 1260 704" role="img" aria-labelledby="title desc"><title id="title">Brisa · Esquema eléctrico</title><desc id="desc">Receptor VS1838B a 3,3 voltios. LED infrarrojo con transistor NPN y resistencia en serie desde VIN. Tierra común.</desc><style>text {font-family:Segoe UI,Arial,sans-serif} .mono {font-family:Consolas,monospace}</style>
+<rect x="0" y="0" width="1260" height="704" fill="#f1f5f9" rx="0" stroke="none"/>
+<text x="32" y="51" font-size="32" fill="#182a3e" text-anchor="start" font-weight="700" class="">Brisa / Esquema eléctrico</text>
+<text x="33" y="80" font-size="16" fill="#486078" text-anchor="start" font-weight="400" class="">Los terminales llevan la referencia de su agujero en la protoboard</text>
+<rect x="30" y="102" width="365" height="503" fill="white" rx="16" stroke="#bed0df"/>
+<rect x="407" y="102" width="823" height="503" fill="white" rx="16" stroke="#bed0df"/>
+<text x="54" y="139" font-size="22" fill="#182a3e" text-anchor="start" font-weight="700" class="">Recepción IR</text>
+<text x="432" y="139" font-size="22" fill="#182a3e" text-anchor="start" font-weight="700" class="">Emisión IR</text>
+<text x="86" y="181" font-size="15" fill="#087856" text-anchor="start" font-weight="700" class="">ESP32 3V3</text>
+<path d="M112 192 L112 255 L140 255" stroke="#087856" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 220 L69 220 L69 345" stroke="#087856" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="112" cy="220" r="4" fill="#182a3e" stroke="none"/>
+<rect x="140" y="229" width="154" height="157" fill="#f0f5fa" rx="8" stroke="#8ca5bb"/>
+<text x="217" y="257" font-size="17" fill="#182a3e" text-anchor="middle" font-weight="700" class="">VS1838B</text>
+<text x="150" y="284" font-size="14" fill="#087856" text-anchor="start" font-weight="700" class="">VCC · A10</text>
+<text x="281" y="316" font-size="14" fill="#253348" text-anchor="end" font-weight="700" class="">OUT · A8</text>
+<text x="150" y="359" font-size="14" fill="#486078" text-anchor="start" font-weight="700" class="">GND · A9</text>
+<path d="M294 310 L365 310" stroke="#253348" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="365" cy="310" r="4" fill="#182a3e" stroke="none"/>
+<text x="365" y="294" font-size="16" fill="#253348" text-anchor="end" font-weight="700" class="">D27</text>
+<path d="M180 385 L180 511 L69 511 L69 363" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="180" cy="511" r="4" fill="#182a3e" stroke="none"/>
+<path d="M55 345h28 M55 363h28" stroke="#182a3e" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="87" y="348" font-size="15" fill="#182a3e" text-anchor="start" font-weight="700" class="">100 nF</text>
+<text x="87" y="368" font-size="13" fill="#486078" text-anchor="start" font-weight="400" class="">D9–D10</text>
+<path d="M180 511 L180 557" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M167 557h26 m-21 6h16 m-12 6h8" stroke="#182a3e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="197" y="570" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">GND del ESP32</text>
+<path d="M445 423 L505 423" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="505" y="412" width="78" height="22" fill="#f4e8d6" rx="3" stroke="#a88960"/>
+<text x="544" y="401" font-size="16" fill="#182a3e" text-anchor="middle" font-weight="700" class="">470 Ω</text>
+<text x="544" y="455" font-size="13" fill="#486078" text-anchor="middle" font-weight="400" class="">I54–I46</text>
+<path d="M583 423 L735 423" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="445" cy="423" r="4" fill="#182a3e" stroke="none"/>
+<text x="447" y="403" font-size="15" fill="#ae7400" text-anchor="start" font-weight="700" class="">D23 → H54</text>
+<circle cx="650" cy="423" r="4" fill="#182a3e" stroke="none"/>
+<path d="M650 423 L650 465" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="639" y="465" width="22" height="66" fill="#f4e8d6" rx="3" stroke="#a88960"/>
+<text x="665" y="490" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">10 kΩ</text>
+<text x="665" y="511" font-size="13" fill="#486078" text-anchor="start" font-weight="400" class="">G46–G40</text>
+<path d="M650 531 L650 557" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M637 557h26 m-21 6h16 m-12 6h8" stroke="#182a3e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="573" y="578" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">F40 → GND</text>
+<circle cx="762" cy="423" r="52" fill="#edf4f9" stroke="#9ab3c9"/>
+<path d="M718 423H745 M745 393V451 M745 409L801 369 M745 438L802 478" stroke="#182a3e" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M785 455L801 478L774 471Z" fill="#182a3e"/>
+<text x="715" y="394" font-size="14" fill="#486078" text-anchor="end" font-weight="400" class="">B · H46</text>
+<text x="807" y="375" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">C · H45</text>
+<text x="808" y="485" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">E · H47</text>
+<text x="831" y="432" font-size="17" fill="#182a3e" text-anchor="start" font-weight="700" class="">2N2222A</text>
+<path d="M802 478 L802 557" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M789 557h26 m-21 6h16 m-12 6h8" stroke="#182a3e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="820" y="570" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">F47 → GND</text>
+<text x="777" y="182" font-size="16" fill="#ba4c13" text-anchor="start" font-weight="700" class="">VIN del ESP32 (~5 V por USB)</text>
+<path d="M802 194 L802 226" stroke="#ba4c13" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M802 209 L1106 209 L1106 320" stroke="#ba4c13" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="802" cy="209" r="4" fill="#182a3e" stroke="none"/>
+<rect x="791" y="226" width="22" height="56" fill="#f4e8d6" rx="3" stroke="#a88960"/>
+<text x="818" y="247" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">100 Ω</text>
+<text x="818" y="268" font-size="13" fill="#486078" text-anchor="start" font-weight="400" class="">H56–I51 · J56 al riel +</text>
+<path d="M802 282 L802 303" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M789 303H815L802 324Z" fill="none" stroke="#182a3e" stroke-width="2.5"/>
+<path d="M789 325H815 M813 306l15-12 m-4 17l15-12" stroke="#182a3e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M822 294l7-2-2 7 M833 299l7-2-2 7" fill="none" stroke="#182a3e" stroke-width="2"/>
+<path d="M802 325 L802 369" stroke="#182a3e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="844" y="317" font-size="17" fill="#182a3e" text-anchor="start" font-weight="700" class="">LED infrarrojo</text>
+<text x="844" y="341" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">Ánodo J51 (+) · cátodo J49 (−)</text>
+<text x="646" y="356" font-size="14" fill="#793ba8" text-anchor="start" font-weight="700" class="">Puente I49–I45</text>
+<path d="M1091 320H1121 M1091 338Q1106 329 1121 338" stroke="#182a3e" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1077" y="321" font-size="15" fill="#ba4c13" text-anchor="start" font-weight="700" class="">+</text>
+<text x="1132" y="324" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">100 µF</text>
+<text x="1132" y="346" font-size="13" fill="#486078" text-anchor="start" font-weight="400" class="">Franja al −</text>
+<path d="M1106 334 L1106 557" stroke="#2069b0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1093 557h26 m-21 6h16 m-12 6h8" stroke="#182a3e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1087" y="578" font-size="14" fill="#486078" text-anchor="start" font-weight="400" class="">GND</text>
+<rect x="30" y="625" width="1200" height="49" fill="#dce9f6" rx="8" stroke="none"/>
+<text x="48" y="656" font-size="16" fill="#182a3e" text-anchor="start" font-weight="700" class="">Todos los símbolos GND comparten tierra. Cada riel positivo se alimenta por separado: RX desde 3V3 y TX desde VIN.</text>
+</svg>
