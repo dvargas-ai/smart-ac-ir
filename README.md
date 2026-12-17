@@ -1,98 +1,122 @@
-# Smart AC · Climatización inteligente sin tocar el aire
+# Brisa · Aire acondicionado inteligente sin abrir el aire
 
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-orange)
-![Fase](https://img.shields.io/badge/fase-1%20·%20validaci%C3%B3n%20IR-blue)
+![Fase](https://img.shields.io/badge/fase-1%20✅%20·%20nube%20✅%20·%202%20sensores%20⏳-blue)
 ![ESP32](https://img.shields.io/badge/hardware-ESP32-black)
-![Python](https://img.shields.io/badge/backend-Python%20%2F%20FastAPI-3776AB)
+![App](https://img.shields.io/badge/app-React%20%2B%20TypeScript%20PWA-61DAFB)
+![Nube](https://img.shields.io/badge/nube-Supabase%20%2B%20Cloudflare%20Pages-3ECF8E)
+![Backend](https://img.shields.io/badge/backend-Python%20%2F%20FastAPI-3776AB)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
-> **EN:** An external ESP32 infrared device, local backend, web app and data/ML pipeline that turns an ordinary split air conditioner into a smart, data-driven system, **without opening or modifying the AC**. Work in progress.
+> **EN:** An ESP32 infrared device that turns an ordinary split air conditioner into a smart one, **without opening or modifying the AC**. It is controlled from a phone app anywhere in the world, keeps schedules even without internet, and is the base for a data-science / ML pipeline on room thermal behaviour. Built by a data-science student with zero prior electronics experience, documented step by step.
 
-Convierto un aire acondicionado split convencional en un sistema inteligente con un **dispositivo externo** que habla con el aire por **infrarrojo**, igual que su control remoto. No hace falta abrir el equipo ni tocar sus 220 V. Encima de eso construyo una app, un backend y un pipeline de **ciencia de datos** para entender y optimizar cómo se enfría la habitación.
+Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL, 12.000 BTU, no inverter) en un aire inteligente. Lo hice con un **dispositivo externo** que le habla por **infrarrojo**, igual que su control remoto. No abrí el equipo ni toqué sus 220 V. Hoy lo controlo desde el celular **desde cualquier lugar**, con la laptop apagada.
+
+![La app Brisa: control, escenas, rutinas e historial](media/capturas/app-resumen.jpg)
+<sub>Capturas de la app en el modo de demostración (`/?preview=1`), con datos de ejemplo. La app real se conecta al ESP32 a través de la nube.</sub>
 
 ---
 
-## 🎯 Objetivo
+## ✅ Lo que ya funciona (medido, no prometido)
 
-1. **Controlar el aire desde el celular**: encendido, temperatura, modo, ventilador y horarios, desde la casa o desde fuera.
-2. **Medir**: temperatura y humedad de la habitación y del aire que sale, guardadas como serie temporal.
-3. **Aprender de los datos**: estimar cuándo está trabajando el compresor, predecir cuánto tarda la habitación en llegar a la temperatura deseada, estimar el consumo y detectar anomalías como un filtro sucio.
+| | Resultado | Evidencia |
+|---|---|---|
+| 📡 **Leer el control original** | Se decodificó el protocolo **TCL112AC** (tramas de 14 bytes) con un receptor VS1838B. | [capturas](firmware/ir-research/captures/RESUMEN.md) |
+| 💡 **Hablarle al aire desde el ESP32** | La trama emitida, recibida en lazo por el propio receptor, coincide byte a byte. El aire obedece desde la app: encendido, apagado, temperatura y Eco (las demás funciones se están probando). | [ir-tx-test](firmware/ir-tx-test/README.md) |
+| 🌍 **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
+| ⏰ **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
+| 🧪 **Pruebas** | App 19/19 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
 
-## 🏁 Resultado final esperado
+## 📸 El prototipo
 
-- Un dispositivo pequeño en una carcasa impresa en 3D, alimentado por USB, apuntando al aire.
-- Una app web instalable en el celular (PWA) con el control y las gráficas.
-- Un backend local que guarda el historial y envía notificaciones.
-- Modelos e informes reproducibles sobre el comportamiento térmico de la habitación, evaluados con **métricas medidas**, no prometidas.
+| Prototipo funcionando en casa | Detalle del emisor IR |
+|---|---|
+| ![Prototipo de la fase 1 enchufado junto al aire](docs/guias/fotos/prototipo-fase1-instalado-2026-12-16.jpg) | ![LED infrarrojo, transistor 2N2222A y resistencias en la protoboard](docs/guias/fotos/t7-emisor-rearmado-1000117936-2026-12-16.jpg) |
+| ESP32 + protoboard, alimentado por un cargador USB de 5 V. | LED IR de 940 nm controlado por un transistor 2N2222A (470 Ω en la base, 47 Ω en el LED). |
+
+Esquema y montaje: [esquema eléctrico](docs/guias/protoboard/brisa-esquema.svg) · [montaje en protoboard](docs/guias/protoboard/brisa-montaje.svg) · [guía interactiva paso a paso](docs/guias/protoboard/index.html) · [más de 50 fotos del proceso](docs/guias/fotos/).
+
+## 🧭 Cómo funciona
 
 ```mermaid
 flowchart LR
-    U[📱 App web / PWA] -- HTTPS --> B[Backend FastAPI<br/>+ SQLite]
-    B <-- MQTT --> E[ESP32<br/>emisor + receptor IR<br/>sensores de temperatura]
-    E -- infrarrojo --> AC[❄️ Aire acondicionado<br/>sin modificar]
+    U[📱 App Brisa<br/>PWA en Cloudflare Pages] -- "HTTPS + Realtime<br/>(inicio de sesión)" --> S[(Supabase<br/>Auth · Postgres · RLS)]
+    E[ESP32<br/>emisor + receptor IR] -- "HTTPS saliente<br/>sondeo cada 2 s" --> S
+    E -- infrarrojo TCL112AC --> AC[❄️ Aire acondicionado<br/>sin modificar]
     R[🎛️ Control original] -- infrarrojo --> E
-    B --> DS[📊 Ciencia de datos / ML<br/>notebooks + modelos]
-    B --> N[🔔 Notificaciones]
+    E -. "horarios y límites<br/>se ejecutan aquí" .-> E
 ```
 
-## 📍 Estado actual
+**Tres estados, porque el infrarrojo va en un solo sentido** (el aire nunca confirma nada):
+- **Pedido:** lo que elegiste en la app.
+- **Enviado:** lo último que transmitió el ESP32, o lo que capturó del control físico.
+- **Medido:** lo que dicen los sensores (llegan en la Fase 2).
 
-**Fase 1: validar la comunicación infrarroja.** Es el mayor riesgo del proyecto: sin infrarrojo no hay proyecto, así que se comprueba antes que todo lo demás.
+Más detalle en el [modelo de estado](docs/arquitectura/modelo-de-estado.md).
 
-| Fecha | Avance |
-|---|---|
-| 2026-12-12 | Planificación y [auditoría técnica independiente](docs/auditoria/AUDITORIA_TECNICA_v1.md) del diseño. Equipo identificado: Longtime CS-12H (fabricado por TCL), 12.000 BTU, **no inverter**. |
-| 2026-12-13 | ✅ **Prueba preliminar superada:** un celular con emisor IR y el perfil **TCL** controla el aire (encendido, temperatura, modo). Es muy probable que el protocolo sea TCL112AC. |
-| Próximo | Llegan los componentes, armo el circuito en protoboard, leo el control original con un receptor IR y envío comandos desde el ESP32. |
+También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulado) para desarrollar sin internet. Ver [backend](backend/README.md).
 
 ## 🗺️ Hoja de ruta
 
-- [x] **Fase 0: planificación.** Requisitos, auditoría técnica, lista de materiales y [primera decisión de arquitectura](docs/decisiones/0001-alcance-v1-y-stack.md).
-- [ ] **Fase 1: validación IR.** Decodificar el control original con `IRrecvDumpV2`, transmitir desde el ESP32 y medir la tasa de éxito (por ejemplo 29/30 envíos, con intervalo de confianza).
-- [ ] **Fase 2: firmware del producto.** ESPHome con el protocolo del aire, sensores de temperatura y MQTT.
-- [ ] **Fase 3: backend y app.** FastAPI, SQLite y la PWA, con horarios y límites de seguridad ejecutados en el propio ESP32.
-- [ ] **Fase 4: datos y ML.** Sensor virtual del compresor, modelo térmico de "caja gris" frente a modelos con boosting, tiempo hasta la temperatura objetivo con análisis de supervivencia, intervalos de predicción con conformal prediction y detección de fallos.
-- [ ] **Fase 5: hardware final.** PCB o placa con borneras y carcasa impresa en 3D.
+- [x] **Fase 0: planificación.** Requisitos, [auditoría técnica](docs/auditoria/AUDITORIA_TECNICA_v1.md), lista de materiales y [ADR 0001](docs/decisiones/0001-alcance-v1-y-stack.md).
+- [x] **Fase 1: validación IR con hardware real.** Lectura del control, emisión desde el ESP32 y el aire obedeciendo.
+- [x] **App, backend y simulador.** PWA "Brisa", FastAPI y un simulador térmico RC con una semana de [datos sintéticos](data-science/data/synthetic/README.md).
+- [x] **Control desde cualquier lugar.** Supabase + Cloudflare Pages, sin depender de la laptop.
+- [ ] **Fase 2: sensores.** Temperatura y humedad del cuarto (SHT31/AHT20) y temperatura del aire de salida (sonda DS18B20). Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
+- [ ] **Fase 3: datos y ML.** Sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
+- [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D.
 
 ## 🧠 Lo que el proyecto demuestra
 
 | Área | Qué se hace aquí |
 |---|---|
-| **Ciencia de datos / IA** | Series temporales reales, modelos físicos frente a modelos de ML, validación temporal honesta (sin mezclar el futuro con el pasado), cuantificación de incertidumbre, diseño de experimentos y contratos de datos. |
-| **Ingeniería de software** | API REST, MQTT, una PWA en TypeScript, pruebas y decisiones documentadas (ADR). |
-| **Sistemas embebidos / IoT** | ESP32, protocolos infrarrojos, sensores y diseño electrónico básico con criterios de seguridad. |
-| **Ingeniería en general** | Gestión de riesgos, validación por fases y una bitácora de laboratorio fechada. |
+| **Ciencia de datos / IA** | Simulador físico reproducible (RC de primer orden con histéresis del compresor), datos sintéticos etiquetados como tales, estimaciones siempre con rango y un diseño listo para validación temporal honesta. |
+| **Software** | PWA en React 19 + TypeScript, FastAPI, Postgres con RLS y funciones `security definer`, Realtime, pruebas automatizadas y decisiones documentadas en [ADR](docs/decisiones/). |
+| **Embebidos / IoT** | ESP32 con PlatformIO, ingeniería inversa de un protocolo IR, TLS con varias CA raíz, NVS, LittleFS y ejecución local de horarios. |
+| **Método** | Riesgos validados primero, y una [bitácora de laboratorio](docs/bitacora/) fechada de cada sesión, con sus errores incluidos. |
 
-## 🛡️ Principios de seguridad
+## 🛡️ Seguridad
 
-- **Nunca** se abre ni se modifica el aire acondicionado, ni se trabaja con 220 V.
-- Alimentación **solo por USB a 5 V**, sin baterías de litio.
-- El ESP32 y el backend **no se exponen a Internet**: el acceso remoto va por VPN (Tailscale).
-- Las credenciales nunca se suben al repositorio (ver [`.env.example`](.env.example)).
+- **Nunca** se abre ni se modifica el aire, ni se trabaja con 220 V. Todo va por USB a 5 V.
+- Ningún puerto abierto en el router: el ESP32 solo inicia conexiones salientes.
+- El registro público está deshabilitado. RLS separa al dueño, al dispositivo y a terceros, y hay una prueba automatizada de eso.
+- No hay secretos en el repositorio: se usan `.env` y `secrets.yaml` (ver [`.env.example`](.env.example)).
+- Límites de seguridad opcionales en el propio equipo: temperatura mínima y apagado automático.
 
-## 📂 Estructura del repositorio
+## 🚀 Cómo probarlo
 
-```text
-├── docs/            Contexto, auditoría, decisiones (ADR), arquitectura, seguridad, guías, bitácora
-├── hardware/        Lista de materiales, esquemas, PCB (KiCad), pruebas y mediciones
-├── firmware/        ir-research (PlatformIO), esphome (firmware del producto), custom
-├── backend/         Python: FastAPI + MQTT + SQLite
-├── app/             PWA (React + TypeScript + Vite)
-├── data-science/    Datos, notebooks, paquete de análisis y ML, modelos, informes
-├── infra/           Mosquitto, ntfy, docker-compose
-├── enclosure/       Carcasa: CAD, STEP, STL
-├── tests/           Pruebas de sistema de extremo a extremo
-└── media/           Fotos del equipo y del montaje, videos y diagramas
+```powershell
+# App (modo demostración, sin hardware): http://localhost:5173/?preview=1
+cd app; npm install; npm run dev
+
+# Pruebas
+cd app; npm test -- --run
+cd backend; .\.venv\Scripts\python.exe -m pytest -q
+cd data-science; .\.venv\Scripts\python.exe -m pytest -q
+cd cloud; node --test supabase/rls.test.mjs
 ```
 
-Cada carpeta tiene su propio `README.md` con su contenido y sus reglas.
+Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) · [nube](cloud/README.md) · [firmware](firmware/README.md) · [ciencia de datos](data-science/README.md).
 
-## 📏 Reglas del repositorio
+## 📂 Estructura
 
-1. **Secretos fuera de Git**: `.env`, `secrets.yaml` y las credenciales de Wi-Fi y MQTT nunca se suben.
-2. **Datos**: los datos crudos de la casa no se publican por privacidad. Los datos **sintéticos** van en `data/synthetic/` y se marcan como tales.
-3. **Decisiones**: todo cambio de tecnología o de componente se documenta como ADR en [`docs/decisiones/`](docs/decisiones/).
-4. **Resultados medidos, no prometidos**: toda afirmación del README viene con su evidencia (fotos, capturas, métricas).
+```text
+├── app/            PWA "Brisa" (React + TypeScript + Vite + Tailwind)
+├── backend/        FastAPI + SQLite, modo local y simulador
+├── cloud/          Migraciones de Supabase y pruebas de permisos (RLS)
+├── firmware/       ir-research (lectura del control), ir-tx-test (firmware actual), esphome (borrador)
+├── data-science/   Simulador térmico, datos sintéticos y, más adelante, modelos
+├── hardware/       Listas de materiales y compras
+├── docs/           Auditoría, requisitos, arquitectura, ADR, guías con fotos y bitácoras
+└── media/          Fotos del equipo y capturas de la app
+```
+
+## 🤝 Cómo se hizo
+
+Soy estudiante de Ciencia de Datos e IA y empecé este proyecto **sin saber nada de electrónica**. Lo construí con dos asistentes de IA:
+- **Codex** programó y me guió en el montaje, siguiendo [`AGENTS.md`](AGENTS.md).
+- **Claude** revisó cada entrega antes de subirla.
+
+Cada sesión, con sus errores, mediciones con el multímetro y correcciones, está en [`docs/bitacora/`](docs/bitacora/).
 
 ## 👤 Autor
 

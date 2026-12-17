@@ -17,6 +17,7 @@ venv/
 # Node / frontend
 node_modules/
 dist/
+dist-cloud/
 .vite/
 
 # Firmware
@@ -53,3 +54,9 @@ _autosave-*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Herramientas locales de los agentes y paquetes de despliegue
+.codex-attachments/
+.playwright-mcp/
+.claude/
+app/*.zip
