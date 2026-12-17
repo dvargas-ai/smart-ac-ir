@@ -1,0 +1,387 @@
+/* NO PROBADO CON HARDWARE. El control local sigue en el hilo principal. */
+#include "cloud.h"
+
+#include <HTTPClient.h>
+#include <LittleFS.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <time.h>
+
+namespace {
+Preferences nvs;
+constexpr size_t kMaxCaBytes = 7000;
+String url, apiKey, email, password, rootCaBundle;
+String jwt, refreshToken;
+uint32_t refreshAt = 0;
+QueueHandle_t inbound, outbound;
+SemaphoreHandle_t telemetryLock;
+JsonDocument config;
+long revision = 0;  // Se consulta desde el hilo de IR y se publica con una operación atómica.
+long lastScheduleMinute = -1;
+String lastCommand;
+
+String serialize(JsonVariantConst value) {
+  String buffer;
+  serializeJson(value, buffer);
+  return buffer;
+}
+
+String iso(time_t epoch) {
+  char value[25];
+  struct tm utc;
+  gmtime_r(&epoch, &utc);
+  strftime(value, sizeof(value), "%Y-%m-%dT%H:%M:%SZ", &utc);
+  return value;
+}
+
+bool hasClock() { return time(nullptr) > 1700000000; }
+
+bool push(QueueHandle_t queue, const String& value) {
+  auto* message = new String(value);
+  if (xQueueSend(queue, &message, 0) == pdTRUE) return true;
+  delete message;
+  return false;
+}
+
+int post(const String& path, const String& body, String& reply, bool authenticated) {
+  // El cliente y la conexión pertenecen exclusivamente a la tarea de red.
+  static WiFiClientSecure client;
+  static HTTPClient http;
+  client.setCACert(rootCaBundle.c_str());
+  client.setHandshakeTimeout(4);
+  #ifdef BRISA_TLS_NO_REUSE
+  http.setReuse(false);
+  #else
+  http.setReuse(true);
+  #endif
+  http.setConnectTimeout(1800);
+  http.setTimeout(2200);
+  if (!http.begin(client, url + path)) return -1;
+  http.addHeader("apikey", apiKey);
+  if (authenticated) http.addHeader("Authorization", "Bearer " + jwt);
+  http.addHeader("Content-Type", "application/json");
+  #ifdef BRISA_TLS_TIMING
+  const bool socketOpen = client.connected();
+  const uint32_t started = millis();
+  #endif
+  int status = http.POST(body);
+  if (status > 0 && status != 204) {
+    // Una respuesta a medio leer impediría reutilizar el socket.
+    const int expected = http.getSize();
+    const String response = http.getString();
+    if (expected >= 0 && response.length() != static_cast<size_t>(expected)) status = -1;
+    if (status == 200 || status == 201) reply = response;
+  }
+  if (status < 0) client.stop();
+  http.end();
+  #ifdef BRISA_TLS_TIMING
+  if (path == "/rest/v1/rpc/brisa_poll")
+    Serial.printf("BRISA_TLS poll socket_previo=%u ms=%lu http=%d heap=%u\n",
+                  socketOpen, millis() - started, status, ESP.getFreeHeap());
+  #endif
+  if (status == 401 && authenticated) refreshAt = 0;
+  return status;
+}
+
+bool authorize() {
+  if (!jwt.isEmpty() && static_cast<int32_t>(refreshAt - millis()) > 0) return true;
+  JsonDocument args, response;
+  const bool renew = !refreshToken.isEmpty();
+  if (renew) args["refresh_token"] = refreshToken;
+  else {
+    args["email"] = email;
+    args["password"] = password;
+  }
+  String reply;
+  if (post(renew ? "/auth/v1/token?grant_type=refresh_token" : "/auth/v1/token?grant_type=password",
+           serialize(args.as<JsonVariantConst>()), reply, false) != 200 ||
+      deserializeJson(response, reply)) {
+    refreshToken = "";
+    jwt = "";
+    return false;
+  }
+  jwt = response["access_token"] | "";
+  refreshToken = response["refresh_token"] | "";
+  const uint32_t seconds = response["expires_in"] | 3600;
+  refreshAt = millis() + (seconds > 60 ? seconds - 60 : 1) * 1000;
+  return !jwt.isEmpty();
+}
+
+bool reportResult(const String& args) {
+  String reply;
+  const int status = post("/rest/v1/rpc/brisa_report", args, reply, true);
+  return status == 200 || status == 204;
+}
+
+void uploadTelemetry() {
+  if (!telemetryLock) return;
+  xSemaphoreTake(telemetryLock, portMAX_DELAY);
+  if (!LittleFS.exists("/telemetry-send")) LittleFS.rename("/telemetry-live", "/telemetry-send");
+  xSemaphoreGive(telemetryLock);
+  File file = LittleFS.open("/telemetry-send", "r");
+  if (!file) return;
+  JsonDocument batch;
+  auto samples = batch.to<JsonArray>();
+  while (file.available()) {
+    JsonDocument sample;
+    if (!deserializeJson(sample, file.readStringUntil('\n'))) samples.add(sample.as<JsonObjectConst>());
+  }
+  file.close();
+  String reply;
+  const int status = samples.size() == 0 ? 204 :
+    post("/rest/v1/rpc/brisa_telemetry", "{\"p_samples\":" + serialize(samples) + "}", reply, true);
+  if (status == 200 || status == 204) LittleFS.remove("/telemetry-send");
+}
+
+void network(void*) {
+  uint32_t waitMs = 2000, lastHeartbeat = 0;
+  String* pendingReport = nullptr;
+  for (;;) {
+    const uint32_t started = millis();
+    bool success = false;
+    if (WiFi.status() == WL_CONNECTED && hasClock() && authorize()) {
+      if (!pendingReport) xQueueReceive(outbound, &pendingReport, 0);
+      const bool ready = !pendingReport || reportResult(*pendingReport);
+      if (pendingReport && ready) {
+        delete pendingReport;
+        pendingReport = nullptr;
+      }
+      if (ready && uxQueueMessagesWaiting(outbound) == 0 && uxQueueMessagesWaiting(inbound) == 0) {
+        JsonDocument args;
+        args["p_revision"] = __atomic_load_n(&revision, __ATOMIC_RELAXED);
+        const bool heartbeat = lastHeartbeat == 0 || millis() - lastHeartbeat >= 45000;
+        args["p_heartbeat"] = heartbeat;
+        String reply;
+        success = post("/rest/v1/rpc/brisa_poll", serialize(args.as<JsonVariantConst>()), reply, true) == 200;
+        if (success && reply.length() <= 16000 && push(inbound, reply) && heartbeat) {
+          lastHeartbeat = millis();
+          uploadTelemetry();
+        }
+      } else {
+        success = ready;
+      }
+    }
+    if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();
+    waitMs = success ? 2000 : std::min<uint32_t>(waitMs * 2, 60000);
+    const auto elapsed = millis() - started;
+    vTaskDelay(pdMS_TO_TICKS(elapsed < waitMs ? waitMs - elapsed : 20));
+  }
+}
+
+void applyConfig(JsonObjectConst value) {
+  if (value.isNull()) return;
+  const int minimum = value["limits"]["min_target_c"] | 18;
+  const int maximum = value["limits"]["max_continuous_minutes"] | 480;
+  const long next = value["revision"] | 0L;
+  if (next < 1 || minimum < 16 || minimum > 31 || maximum < 1 || maximum > 10080 ||
+      value["schedules"].size() > 8) return;
+  const String encoded = serialize(value);
+  if (nvs.getString("config") != encoded && nvs.putString("config", encoded) == 0) return;
+  config.set(value);
+  setCloudLimits(minimum, maximum);
+  __atomic_store_n(&revision, next, __ATOMIC_RELAXED);
+}
+
+void runSchedules() {
+  if (!hasClock()) return;
+  const time_t now = time(nullptr);
+  const long minute = now / 60;
+  if (lastScheduleMinute == minute) return;
+  lastScheduleMinute = minute;
+  if (minute <= nvs.getLong("last-schedule", -1)) return;
+  struct tm local;
+  localtime_r(&now, &local);
+  char hm[6];
+  strftime(hm, sizeof(hm), "%H:%M", &local);
+  for (JsonObjectConst rule : config["schedules"].as<JsonArrayConst>()) {
+    const String at = rule["local_time"] | "";
+    if (!at.startsWith(hm)) continue;
+    for (int day : rule["days"].as<JsonArrayConst>()) {
+      if (day != (local.tm_wday ? local.tm_wday : 7)) continue;
+      if (nvs.putLong("last-schedule", minute)) applyCloudTarget(rule["target"], -1, "schedule", "");
+      return;
+    }
+  }
+}
+
+void failCommand(const String& id, const char* reason) {
+  JsonDocument report;
+  report["p_command"] = id;
+  report["p_target"] = nullptr;
+  report["p_source"] = "app";
+  report["p_timer"] = nullptr;
+  report["p_error"] = reason;
+  report["p_at"] = iso(time(nullptr));
+  push(outbound, serialize(report.as<JsonVariantConst>()));
+}
+}  // namespace
+
+bool cloudEnabled() { return !url.isEmpty(); }
+
+void beginCloud() {
+  nvs.begin("brisa-cloud");
+  url = nvs.getString("url");
+  if (!cloudEnabled()) return;
+  apiKey = nvs.getString("key");
+  email = nvs.getString("email");
+  password = nvs.getString("password");
+  const size_t caSize = nvs.getBytesLength("ca-bundle");
+  if (caSize > 0 && caSize <= kMaxCaBytes) {
+    std::unique_ptr<char[]> pem(new char[caSize + 1]);
+    if (nvs.getBytes("ca-bundle", pem.get(), caSize) == caSize) {
+      pem[caSize] = '\0';
+      rootCaBundle = pem.get();
+    }
+  }
+  if (rootCaBundle.isEmpty()) rootCaBundle = nvs.getString("ca", "");
+  lastCommand = nvs.getString("last-command");
+  JsonDocument persisted;
+  if (!deserializeJson(persisted, nvs.getString("config"))) applyConfig(persisted.as<JsonObjectConst>());
+  configTzTime("ECT5", "pool.ntp.org", "time.google.com");
+  if (LittleFS.begin(true)) telemetryLock = xSemaphoreCreateMutex();
+  if (!telemetryLock) Serial.println("BRISA_CLOUD ERROR: respaldo LittleFS no disponible");
+  inbound = xQueueCreate(1, sizeof(String*));
+  outbound = xQueueCreate(16, sizeof(String*));
+  if (inbound && outbound) xTaskCreate(network, "brisa-https", 12288, nullptr, 1, nullptr);
+}
+
+void provisionCloud(const String& json) {
+  if (json == "off") {
+    if (!nvs.clear()) {
+      Serial.println("BRISA_CLOUD ERROR_NVS");
+      return;
+    }
+    Serial.println("BRISA_CLOUD DESACTIVADO");
+    Serial.flush();
+    ESP.restart();
+    return;
+  }
+  JsonDocument provision;
+  if (deserializeJson(provision, json)) {
+    Serial.println("BRISA_CLOUD INVALIDO");
+    return;
+  }
+  const String host = provision["url"] | "";
+  const String cert = provision["ca"] | "";
+  const int nextCertificate = cert.indexOf("-----BEGIN CERTIFICATE-----", 1);
+  if (!cert.startsWith("-----BEGIN CERTIFICATE-----") || nextCertificate < 0 ||
+      cert.length() > kMaxCaBytes) {
+    Serial.println("BRISA_CLOUD INVALIDO_CA");
+    return;
+  }
+  if (provision["update_ca"] == true) {
+    if (!cloudEnabled() || host != url ||
+        nvs.putBytes("ca-bundle", cert.c_str(), cert.length()) != cert.length()) {
+      Serial.println("BRISA_CLOUD ERROR_CA");
+      return;
+    }
+    nvs.remove("ca");
+    Serial.println("BRISA_CLOUD GUARDADO");
+    Serial.flush();
+    ESP.restart();
+    return;
+  }
+  const String key = provision["key"] | "";
+  if (!host.startsWith("https://") || !host.endsWith(".supabase.co") ||
+      key.isEmpty() || key.startsWith("sb_secret_") ||
+      !provision["email"].as<String>().length() || !provision["password"].as<String>().length()) {
+    Serial.println("BRISA_CLOUD INVALIDO");
+    return;
+  }
+  if (!nvs.putString("key", key) || !nvs.putString("email", provision["email"].as<String>()) ||
+      !nvs.putString("password", provision["password"].as<String>()) ||
+      nvs.putBytes("ca-bundle", cert.c_str(), cert.length()) != cert.length() ||
+      !nvs.putString("url", host)) {
+    Serial.println("BRISA_CLOUD ERROR_NVS");
+    return;
+  }
+  nvs.remove("ca");
+  nvs.remove("config");
+  nvs.remove("last-command");
+  nvs.remove("last-schedule");
+  Serial.println("BRISA_CLOUD GUARDADO");
+  Serial.flush();
+  ESP.restart();
+}
+
+void handleCloud() {
+  if (!cloudEnabled()) return;
+  runSchedules();
+  String* message = nullptr;
+  if (!inbound || xQueueReceive(inbound, &message, 0) != pdTRUE) return;
+  JsonDocument response;
+  const auto error = deserializeJson(response, *message);
+  delete message;
+  if (error) return;
+  applyConfig(response["config"]);
+  const JsonObjectConst command = response["command"];
+  const String id = command["id"] | "";
+  if (id.isEmpty() || !outbound || uxQueueSpacesAvailable(outbound) == 0) return;
+  if (!revision || (!response["config"].isNull() && (response["config"]["revision"] | 0L) != revision)) {
+    failCommand(id, "Configuración pendiente en el equipo");
+    return;
+  }
+  if (time(nullptr) >= (command["expires_epoch"] | 0L)) {
+    failCommand(id, "Orden vencida");
+    return;
+  }
+  if (id == lastCommand) {
+    // Tras un reinicio no se repite una emisión de resultado incierto.
+    failCommand(id, "Orden ya intentada");
+    return;
+  }
+  if (!nvs.putString("last-command", id)) {
+    failCommand(id, "No se pudo guardar el identificador");
+    return;
+  }
+  lastCommand = id;
+  const JsonObjectConst payload = command["payload"];
+  const int timer = payload["timer_minutes"].isUnbound() ? -1
+      : payload["timer_minutes"].isNull() ? 0 : payload["timer_minutes"] | -2;
+  if (!applyCloudTarget(payload["target"], timer, "app", id)) failCommand(id, "Orden fuera de los límites");
+}
+
+void cloudReport(const String& snapshot, const char* overrideSource) {
+  if (!cloudEnabled() || !outbound || !hasClock()) return;
+  JsonDocument reading, args;
+  if (deserializeJson(reading, snapshot)) return;
+  const String id = overrideSource ? "" : (reading["command_id"] | "");
+  const int remaining = reading["timer_remaining_s"] | 0;
+  const time_t now = time(nullptr);
+  if (id.isEmpty()) args["p_command"] = nullptr;
+  else args["p_command"] = id;
+  args["p_target"] = reading["target"];
+  args["p_source"] = overrideSource ? overrideSource : (reading["source"] | "app");
+  if (remaining) args["p_timer"] = iso(now + remaining);
+  else args["p_timer"] = nullptr;
+  args["p_error"] = nullptr;
+  args["p_at"] = iso(now);
+  push(outbound, serialize(args.as<JsonVariantConst>()));
+}
+
+// Se llama desde la futura lectura de sensores con los campos room_c, room_rh_pct y supply_c.
+bool bufferCloudTelemetry(JsonObjectConst sample) {
+  if (!telemetryLock || !hasClock() || sample.isNull()) return false;
+  JsonDocument entry;
+  entry["ts"] = iso(time(nullptr));
+  for (const char* field : {"room_c", "room_rh_pct", "supply_c"}) {
+    if (sample[field].is<float>()) entry[field] = sample[field].as<float>();
+  }
+  if (entry.size() < 2) return false;
+  const String line = serialize(entry.as<JsonVariantConst>()) + "\n";
+  xSemaphoreTake(telemetryLock, portMAX_DELAY);
+  File file = LittleFS.open("/telemetry-live", "r");
+  size_t count = 0;
+  while (file && file.available()) if (file.read() == '\n') ++count;
+  file.close();
+  bool saved = false;
+  if (count < 60) {
+    file = LittleFS.open("/telemetry-live", "a");
+    saved = file && file.print(line) == line.length();
+    file.close();
+  }
+  xSemaphoreGive(telemetryLock);
+  return saved;
+}
+

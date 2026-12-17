@@ -1,0 +1,6 @@
+RX: Protocol  : TCL112AC
+Code      : 0x23CB260200404000800000000025 (112 Bits)
+Estado recibido: Model: 1 (TAC09CHSD), Type: 2, Quiet: Off
+RX: Protocol  : TCL112AC
+Code      : 0x23CB2601002403080200000080C6 (112 Bits)
+Estado recibido: Model: 1 (TAC09CHSD), Type: 1, Power: On, Mode: 3 (Cool), Temp: 23C, Fan: 2 (Low), Swing(V): 0 (Auto), Swing(H): Off, Econo: Off, Health: Off, Turbo: Off, Light: On, On Timer: Off, Off Timer: Off
