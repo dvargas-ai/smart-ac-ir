@@ -53,7 +53,7 @@ Pruebas con el multímetro antes de enchufar:
 
 ## 6. Mejoras anotadas en la revisión (no bloquean la Fase 2)
 
-- **Apagado automático y rutinas:** hoy el apagado automático cuenta desde que se enciende y puede cortar una rutina larga. La app ya permite desactivarlo y avisa del conflicto. Mejor solución, que requiere reprogramar el ESP32: no contar el apagado automático mientras haya una rutina con hora de apagado en curso.
+- **Apagado automático y rutinas (prioridad baja):** el dueño lo deja desactivado y lo valora solo como medida de seguridad. Hoy el apagado automático cuenta desde que se enciende y puede cortar una rutina larga. La app ya permite desactivarlo y avisa del conflicto. Mejor solución, que requiere reprogramar el ESP32: no contar el apagado automático mientras haya una rutina con hora de apagado en curso.
 - **Contraseña del dispositivo en NVS sin cifrar.** Es aceptable para un prototipo en casa. En el producto final: activar *flash encryption* del ESP32.
-- **Netlify:** el despliegue viejo (`thriving-chimera-dcbaf0.netlify.app`) sigue en línea. El dueño puede borrarlo desde su panel de Netlify; el sitio oficial es https://brisa-ac.pages.dev.
-- **Pruebas pendientes de la T8:** controlar el aire con datos móviles (fuera de la red de la casa), 10 órdenes cronometradas y una rutina ejecutándose con el Wi-Fi caído.
+- ~~Netlify~~: Claude borró el despliegue viejo el 2026-12-17 (ahora responde 404). El único sitio es https://brisa-ac.pages.dev.
+- ✅ **T8 probada por el dueño:** controla el aire con datos móviles y desde otra red Wi-Fi. Opcional: 10 órdenes cronometradas y una rutina ejecutándose con el Wi-Fi caído.

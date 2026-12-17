@@ -15,7 +15,7 @@
 | T5 · Conectar la app al backend | hecha | Control, estado, historial, horarios y equipo conectados. Flujo probado en HTTPS y WSS de la LAN desde Windows. |
 | T6 · Borrador del firmware ESPHome | parcial | YAML de laboratorio. Queda el puente al contrato y validación con ESPHome y hardware. |
 | T7 · Validación IR con hardware | hecha | Protocolo TCL112AC confirmado por lazo; el aire obedece encendido, apagado, temperatura y Eco desde la PWA. Brillo del LED con 47 Ω no concluyente; series de alcance pendientes. |
-| T8 · Brisa sin la laptop (Supabase + Cloudflare Pages) | hecha | Publicada en https://brisa-ac.pages.dev, funciona con la laptop cerrada. Pendientes: prueba con datos móviles y medición de latencia (ver revisión de Claude del 2026-12-17). |
+| T8 · Brisa sin la laptop (Supabase + Cloudflare Pages) | hecha | Publicada en https://brisa-ac.pages.dev, funciona con la laptop cerrada. Probada por el dueño con datos móviles y desde otra red Wi-Fi (2026-12-17). Sitio viejo de Netlify borrado. |
 
 ## Cómo arrancar todo desde cero
 
