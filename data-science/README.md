@@ -14,3 +14,37 @@ reports/         ← informes Quarto/HTML, reporte de calidad de datos, figuras
 
 Prioridad de casos: soft sensor del compresor → modelo térmico RC → tiempo hasta consigna (supervivencia) → pre-enfriamiento con intervalos conformal → detección de fallos → experimento nocturno. Ver auditoría §6.
 Regla: evaluación siempre temporal / por episodios, nunca split aleatorio de filas.
+
+## Simulador térmico T3
+
+**NO PROBADO CON HARDWARE.** La temperatura de habitación sigue un modelo RC de primer orden con balance `C·dT/dt = (T_ext − T)/R + Q_interna − Q_frío`. La temperatura exterior recorre una curva diaria. En Frío, `Q_frío` es fija mientras el compresor está activo. En Seco usa una fracción fija y retira más humedad. En Ventilador, el compresor queda apagado. La consigna controla las transiciones del termostato con una banda de ±0,35 °C y tiempos mínimos configurables de encendido y reposo. Apagar o pasar a Ventilador detiene el compresor al procesar el siguiente paso y el período mínimo de reposo sigue vigente. La velocidad cambia la caída térmica estimada en la salida. La humedad se aproxima como relajación hacia la humedad exterior más una extracción durante el enfriamiento.
+
+Los parámetros y la semilla están en [default.toml](src/climate_ds/simulation/default.toml). La capacidad térmica, la potencia de frío, la humedad y la respuesta de la sonda de salida son supuestos de demostración. Para representar la hora local, la configuración inicial usa un desplazamiento UTC fijo de −05:00.
+
+### Ejecutar en PowerShell
+
+Desde `data-science/` con Python 3.12 o posterior:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m climate_ds.simulation.generate
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+El comando de generación escribe [brisa-week.csv](data/synthetic/brisa-week.csv). Usa `--config ruta/al/archivo.toml` y `--output ruta/al/archivo.csv` para generar otra variante. La [ficha del CSV](data/synthetic/README.md) explica el escenario, las unidades y la cadencia.
+
+### Usar el modelo desde Python
+
+```python
+from datetime import UTC, datetime
+from climate_ds.simulation import ClimateSimulator, Fan, Mode, SimulationConfig, TargetState
+
+config = SimulationConfig.load()
+simulator = ClimateSimulator(config, start_at=datetime(2026, 1, 5, 5, tzinfo=UTC))
+simulator.apply_command(TargetState(power=True, target_c=24, mode=Mode.COOL))
+sample = simulator.step()
+change = simulator.capture_remote(TargetState(power=True, mode=Mode.FAN, fan=Fan.HIGH))
+```
+
+`step()` adelanta 30 s con los valores predeterminados. `reading` devuelve la última muestra sin avanzar el reloj ni consumir ruido. `apply_command()` y `capture_remote()` devuelven el instante, el objetivo y el origen de la acción. T4 podrá usar esas operaciones desde `SimulatedDevice` y convertir los resultados a los mensajes del contrato. La ejecución de horarios y la aplicación de límites de la instalación corresponden a ese adaptador.

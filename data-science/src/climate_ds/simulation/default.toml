@@ -1,0 +1,36 @@
+# Valores de demostración; NO PROBADO CON HARDWARE.
+seed = 42
+step_seconds = 30
+local_utc_offset_minutes = -300
+initial_room_c = 27.5
+initial_room_rh_pct = 66.0
+
+# Resistencia del cuarto (K/W), capacidad térmica efectiva (J/K) y potencias térmicas (W).
+resistance_k_per_w = 0.006
+capacity_j_per_k = 1300000.0
+cooling_w = 2200.0
+dry_cooling_fraction = 0.75
+internal_heat_w = 180.0
+
+outdoor_mean_c = 28.0
+outdoor_amplitude_c = 4.5
+outdoor_peak_hour = 15.0
+outdoor_rh_pct = 72.0
+
+# Aproximación de humedad relativa, sin balance psicrométrico.
+humidity_time_constant_s = 14400.0
+cool_rh_removal_pct_per_hour = 5.0
+dry_rh_removal_pct_per_hour = 9.0
+
+hysteresis_half_band_c = 0.35
+min_compressor_on_s = 180
+min_compressor_off_s = 180
+
+# Retardo del sensor de salida y caída térmica estable por velocidad de ventilación.
+supply_time_constant_s = 60.0
+supply_drop_auto_c = 11.0
+supply_drop_low_c = 13.0
+supply_drop_medium_c = 11.0
+supply_drop_high_c = 9.0
+temperature_noise_c = 0.08
+humidity_noise_pct = 0.35
