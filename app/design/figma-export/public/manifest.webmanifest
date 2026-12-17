@@ -1,0 +1,11 @@
+{
+  "name": "Brisa · Control del aire",
+  "short_name": "Brisa",
+  "lang": "es-EC",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

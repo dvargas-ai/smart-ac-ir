@@ -1,0 +1,10 @@
+{
+  "description": "Control a bedroom air conditioner remotely, monitor room conditions, and explore estimated energy use, schedules, and smart alerts—all in one personal dashboard.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

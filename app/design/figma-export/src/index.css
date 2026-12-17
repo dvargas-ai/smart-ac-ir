@@ -1,0 +1,298 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@200..700&family=Geist+Mono:wght@400..600&display=swap');
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-fg2: var(--fg2);
+  --color-fg3: var(--fg3);
+  --color-line: var(--line);
+  --color-glass: var(--glass);
+  --color-glass2: var(--glass2);
+  --color-ice: var(--ice);
+  --color-warm: var(--warm);
+  --color-cold: var(--cold);
+  --color-est: var(--est);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-onfg: var(--onfg);
+}
+
+/* Night (default) */
+:root {
+  color-scheme: dark;
+  --bg: #05080f;
+  --fg: #eef2fa;
+  --fg2: #b6bfd2;
+  --fg3: #8691a8;
+  --onfg: #05080f;
+  --line: rgba(255, 255, 255, 0.09);
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass2: rgba(255, 255, 255, 0.095);
+  --glass-strong: rgba(18, 24, 38, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.34);
+  --glass-edge2: rgba(255, 255, 255, 0.1);
+  --shadow: rgba(0, 0, 0, 0.55);
+  --ice: #7fe3f0;
+  --warm: #ffb46b;
+  --cold: #74a9ff;
+  --est: #bba8ff;
+  --ok: #6ee7a8;
+  --warn: #ffd166;
+  --bad: #ff8a80;
+  --atmo-base: #070b16;
+  --atmo-warm: #ff8a3d;
+  --atmo-cool: #1fb6d1;
+  --atmo-deep: #2b2f8f;
+}
+
+:root.light {
+  color-scheme: light;
+  --bg: #e8ecf3;
+  --fg: #0a1120;
+  --fg2: #39465c;
+  --fg3: #56627a;
+  --onfg: #ffffff;
+  --line: rgba(10, 20, 45, 0.1);
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass2: rgba(255, 255, 255, 0.78);
+  --glass-strong: rgba(246, 248, 252, 0.88);
+  --glass-edge: rgba(255, 255, 255, 1);
+  --glass-edge2: rgba(255, 255, 255, 0.5);
+  --shadow: rgba(30, 45, 80, 0.22);
+  --ice: #0a7486;
+  --warm: #b04f0a;
+  --cold: #2357d6;
+  --est: #5f43cf;
+  --ok: #0c7a4b;
+  --warn: #8a5f00;
+  --bad: #c0352b;
+  --atmo-base: #dfe5ef;
+  --atmo-warm: #ffb27a;
+  --atmo-cool: #7fd6e6;
+  --atmo-deep: #a9b4ff;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--bg);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--fg);
+    background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Liquid glass: translucent body, refracted specular rim, soft drop */
+  .glass {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(165deg, var(--glass2), var(--glass) 55%);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    box-shadow:
+      0 1px 0 0 var(--glass-edge2) inset,
+      0 22px 44px -28px var(--shadow);
+  }
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      140deg,
+      var(--glass-edge),
+      transparent 32%,
+      transparent 68%,
+      var(--glass-edge2)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg3);
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--line) 0 1px,
+      transparent 1px 7px
+    );
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+@keyframes drift2 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-5%, 4%, 0) scale(0.95);
+  }
+}
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes settle {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes radar {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes beam {
+  0% {
+    stroke-dashoffset: 40;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.anim-drift {
+  animation: drift 22s ease-in-out infinite;
+}
+.anim-drift2 {
+  animation: drift2 28s ease-in-out infinite;
+}
+.anim-ping {
+  animation: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.anim-sheet {
+  animation: sheet-up 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.anim-fade {
+  animation: fade-in 0.3s ease-out;
+}
+.anim-settle {
+  animation: settle 0.4s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.anim-rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.anim-radar {
+  animation: radar 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.anim-spin {
+  animation: spin 0.9s linear infinite;
+}
