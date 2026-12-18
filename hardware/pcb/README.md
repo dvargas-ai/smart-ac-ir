@@ -5,6 +5,8 @@
 > - Revisión de reglas de la placa (DRC): **0 errores y 0 conexiones sin hacer**.
 > - Comparación automática con la protoboard que ya funciona: **22/22 OK** (ver §8).
 >
+> **Diseño sujeto a cambios** mientras el proyecto esté en proceso: esta puede no ser la versión definitiva, y aún no está confirmado si se puede fabricar en Ecuador.
+>
 > **Todavía no se fabrica**: falta probar la placa impresa en papel y que la Fase 2 funcione estable. El ESP32 ya se midió y encaja (§6, paso 5c).
 
 | Vista 3D desde arriba | Las pistas, etapa por etapa |
