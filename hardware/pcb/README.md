@@ -5,7 +5,7 @@
 > - Revisión de reglas de la placa (DRC): **0 errores y 0 conexiones sin hacer**.
 > - Comparación automática con la protoboard que ya funciona: **22/22 OK** (ver §8).
 >
-> **Todavía no se fabrica**: primero hay que medir el ESP32 (§5.1) y que la Fase 2 funcione estable.
+> **Todavía no se fabrica**: falta probar la placa impresa en papel y que la Fase 2 funcione estable. El ESP32 ya se midió y encaja (§6, paso 5c).
 
 | Vista 3D desde arriba | Las pistas, etapa por etapa |
 |---|---|
@@ -102,7 +102,8 @@ El LED pide unos 70 mA en pulsos cortos. Una pista de 0,4 mm aguanta cerca de 1 
 | 4. Colocar las piezas, contorno de 50 × 84 mm, 4 agujeros M3 y plano de tierra | Claude | ✅ |
 | 5. Trazar las pistas en 4 etapas (alimentación, emisor, receptor, sensores) y pasar la DRC | Claude, con imágenes de cada etapa para el dueño | ✅ 0 errores, 0 sin conectar |
 | 5b. Comparar la placa con la protoboard (`verificar_vs_protoboard.py`) | Claude | ✅ 22/22 |
-| 5c. **Medir el ESP32 con calibrador** (separación entre filas) | El dueño | ⏳ |
+| 5c. Medir el ESP32 (separación entre filas) | El dueño, con regla (2026-12-17) | ✅ ~25 mm entre filas, ~35 mm a lo largo de cada fila y placa de 50 × 28 mm: coincide con 25,4 mm y 15 pines × 2,54 mm |
+| 5d. Imprimir la placa a escala 1:1 y probar que las piezas entran | El dueño | ⏳ |
 | 6. Esperar a que la Fase 2 funcione estable una semana | — | ⏳ |
 | 7. Generar los Gerbers y pedir a JLCPCB o PCBWay (5 placas: ~$2–5 más el envío a Ecuador) | El dueño | ⏳ |
 | 8. Soldar: primero las resistencias (lo más bajo), luego capacitores, transistor, receptor, tiras de pines y borneras | El dueño, con guía de seguridad | ⏳ |
