@@ -48,15 +48,11 @@ PARTS = {
     "Q1": ("Transistor_BJT:Q_NPN_EBC", "2N2222A", FP["Q"],
            {"1": "GND", "2": "IR_BASE", "3": "LED_K"}, False, "Interruptor del LED (lado bajo)"),
     "R3": ("Device:R", "47", FP["R"], {"1": "+5V", "2": "LED_A"}, False,
-           "Limita el LED a ≈70 mA (22 Ω si se pone D2)"),
-    "D1": ("Device:LED", "IR 940nm", FP["LED"], {"1": "LED_MID", "2": "LED_A"}, False,
-           "LED infrarrojo principal"),
-    "D2": ("Device:LED", "IR 940nm", FP["LED"], {"1": "LED_K", "2": "LED_MID"}, True,
-           "Segundo LED en serie (opcional, más cobertura)"),
-    "JP1": ("Device:R", "Puente", FP["R"], {"1": "LED_MID", "2": "LED_K"}, False,
-            "Trozo de alambre si NO se pone D2"),
+           "Limita el LED a ≈70 mA"),
+    "D1": ("Device:LED", "IR 940nm", FP["LED"], {"1": "LED_K", "2": "LED_A"}, False,
+           "LED infrarrojo (pata larga = ánodo = A)"),
     "J3": ("Connector_Generic:Conn_01x02", "LED remoto", FP["HDR2"],
-           {"1": "LED_A", "2": "LED_MID"}, True, "Para llevar el LED con cable (en lugar de D1)"),
+           {"1": "LED_K", "2": "LED_A"}, True, "Para llevar el LED con cable (en lugar de D1)"),
     "C2": ("Device:C_Polarized", "100uF 25V", FP["CP"], {"1": "+5V", "2": "GND"}, False,
            "Reserva para los picos del LED"),
     "J4": ("Connector_Generic:Conn_01x04", "SHT31", FP["SOCK4"],
@@ -77,14 +73,50 @@ HOLES = ["H1", "H2", "H3", "H4"]
 # Board placement in millimetres (x right, y down) and rotation in degrees.
 BOARD = (50.0, 84.0)
 PLACE = {
+    # ESP32: dos tiras hembra; el módulo tapa la zona entre y = 12,6 y y = 38.
     "J1": (44.0, 38.0, 270), "J2": (44.0, 12.6, 270),
-    "U1": (38.0, 47.0, 0), "C1": (38.0, 55.0, 0),
-    "R1": (6.0, 47.0, 0), "R2": (6.0, 52.0, 0),
-    "Q1": (6.0, 59.0, 0), "R3": (6.0, 66.0, 0),
-    "C2": (24.0, 59.0, 0),
-    "D1": (9.0, 79.0, 0), "D2": (16.0, 79.0, 0), "JP1": (6.0, 72.0, 0), "J3": (22.0, 72.0, 270),
-    "J4": (46.0, 58.0, 0), "R4": (24.0, 47.0, 0), "R5": (24.0, 52.0, 0),
-    "J5": (28.0, 77.0, 0),
-    "TP1": (30.0, 65.0, 0), "TP2": (35.0, 65.0, 0), "TP3": (40.0, 65.0, 0),
+    # Receptor IR y su condensador, justo debajo del ESP32.
+    "U1": (24.0, 46.0, 0), "C1": (32.0, 48.0, 270),
+    # Emisor IR (lado derecho, de arriba hacia abajo): R1 -> Q1 -> LED.
+    "R1": (44.0, 42.0, 270), "R2": (48.4, 52.16, 90), "Q1": (46.54, 58.0, 180),
+    "R3": (23.84, 70.5, 0), "C2": (23.84, 66.0, 0),
+    "D1": (36.54, 80.0, 180), "J3": (36.54, 74.0, 270),
+    # Fase 2: conectores de los sensores (los sensores van con cable, lejos del ESP32).
+    "J4": (38.92, 49.62, 180),
+    "R4": (18.6, 42.0, 270), "R5": (15.5, 42.0, 270), "J5": (8.44, 54.24, 90),
+    # Puntos de prueba para el multímetro.
+    "TP1": (28.0, 60.0, 0), "TP2": (14.0, 66.0, 0), "TP3": (34.0, 60.0, 0),
 }
 HOLE_PLACE = {"H1": (3.5, 3.5), "H2": (46.5, 3.5), "H3": (3.5, 80.5), "H4": (46.5, 80.5)}
+
+
+# ── Pistas ─────────────────────────────────────────────────────────────────
+# (etapa, red, ancho en mm, puntos). Todas van por la cara de arriba (F.Cu).
+# La tierra (GND) no lleva pistas: cada pata GND se une al plano de cobre de abajo.
+# Etapas: 1 alimentación, 2 emisor IR, 3 receptor IR, 4 sensores de la Fase 2.
+POWER_5V, POWER_3V3, LED, SIGNAL = 0.6, 0.5, 0.4, 0.3
+TRACKS = [
+    # 1. +5V: del pin VIN del ESP32 baja por el borde izquierdo hasta C2 y R3.
+    (1, "+5V", POWER_5V, [(8.44, 12.6), (4.0, 17.04), (4.0, 64.0), (6.0, 66.0), (23.84, 66.0), (23.84, 70.5)]),
+    # 1. +3V3: del pin 3V3 a la bornera y de ahí un "bus" horizontal que reparte.
+    (1, "+3V3", POWER_3V3, [(8.44, 38.0), (6.0, 40.44), (6.0, 51.8), (8.44, 54.24)]),
+    (1, "+3V3", POWER_3V3, [(8.44, 54.24), (10.2, 56.0), (38.92, 56.0), (38.92, 49.62)]),
+    (1, "+3V3", POWER_3V3, [(15.5, 52.16), (15.5, 56.0)]),
+    (1, "+3V3", POWER_3V3, [(18.6, 52.16), (18.6, 56.0)]),
+    (1, "+3V3", POWER_3V3, [(29.08, 46.0), (29.08, 56.0)]),
+    (1, "+3V3", POWER_3V3, [(29.08, 48.0), (32.0, 48.0)]),
+    (1, "+3V3", POWER_3V3, [(34.0, 56.0), (34.0, 60.0)]),
+    # 2. Emisor: GPIO23 -> R1 -> base de Q1 (con R2 a tierra) -> colector -> LED <- R3 <- 5 V.
+    (2, "IR_TX", SIGNAL, [(44.0, 38.0), (44.0, 42.0)]),
+    (2, "IR_BASE", SIGNAL, [(44.0, 52.16), (44.0, 58.0)]),
+    (2, "IR_BASE", SIGNAL, [(48.4, 52.16), (44.0, 52.16)]),
+    (2, "LED_K", LED, [(41.46, 58.0), (41.46, 74.0), (36.54, 74.0), (36.54, 80.0)]),
+    (2, "LED_A", LED, [(34.0, 70.5), (34.0, 74.0), (34.0, 80.0)]),
+    # 3. Receptor: GPIO27 pasa por debajo del ESP32 y entre dos pines libres hasta U1.
+    (3, "IR_RX", SIGNAL, [(21.14, 12.6), (21.14, 14.5), (22.41, 15.77), (22.41, 40.6), (24.0, 42.19), (24.0, 46.0)]),
+    # 4. Sensores: sonda DS18B20 (GPIO4 + R4) e I2C del SHT31 (GPIO21/22).
+    (4, "ONEWIRE", SIGNAL, [(18.6, 38.0), (18.6, 42.0), (15.5, 42.0), (11.5, 46.0), (11.5, 49.16), (8.44, 49.16)]),
+    (4, "I2C_SDA", SIGNAL, [(33.84, 38.0), (33.84, 42.0), (38.92, 42.0)]),
+    (4, "I2C_SCL", SIGNAL, [(41.46, 38.0), (41.46, 44.54), (38.92, 44.54)]),
+]
+STAGES = {1: "alimentacion", 2: "emisor", 3: "receptor", 4: "sensores"}

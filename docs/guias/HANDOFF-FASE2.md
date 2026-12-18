@@ -26,7 +26,7 @@
 
 | Pieza | Pin del ESP32 | Notas |
 |---|---|---|
-| SHT31 / AHT20 (I²C) | SDA → GPIO21, SCL → GPIO22, VCC → 3V3, GND → GND | Con jumpers de 30 cm, lejos del ESP32 (que calienta) y del flujo directo del aire. |
+| SHT31 / AHT20 (I²C) | SDA → GPIO21, SCL → GPIO22, VCC → 3V3, GND → GND | Con jumpers de 30 cm. **Al menos a 10 cm del ESP32** (el Wi-Fi y el regulador lo calientan y suben la lectura 1–3 °C si está pegado; Gemini sugirió 3 cm como mínimo absoluto) y fuera del chorro directo del aire. Comprobación: con el ESP32 encendido 30 min, la lectura no debe cambiar si alejas el sensor 10 cm más. |
 | DS18B20 (sonda) | DATA → GPIO4, VCC → 3V3, GND → GND | **4,7 kΩ entre DATA y 3V3.** La punta va en la rejilla de salida del split. Con el cable de ~4,3 m, probar primero con 4,7 kΩ; si falla, bajar a 2,2 kΩ (dos de 4,7 kΩ en paralelo). |
 
 Pruebas con el multímetro antes de enchufar:

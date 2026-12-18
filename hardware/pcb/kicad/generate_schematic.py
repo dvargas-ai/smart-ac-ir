@@ -5,6 +5,7 @@ and stays identical to the PCB netlist. Run with any Python 3:
     python generate_schematic.py "C:/Users/.../KiCad/10.0/share/kicad/symbols"
 """
 import re
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ sys.path.insert(0, str(HERE))
 from diseno import ESP_LEFT, ESP_RIGHT, PARTS  # noqa: E402
 
 LIBS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    r"C:\Users\damia\AppData\Local\Programs\KiCad\10.0\share\kicad\symbols")
+    os.environ.get("LOCALAPPDATA", "")) / "Programs" / "KiCad" / "10.0" / "share" / "kicad" / "symbols"
 ROOT = str(uuid.uuid5(uuid.NAMESPACE_URL, "brisa-pcb-root"))
 
 
@@ -73,7 +74,7 @@ SCH = {
     "J1": (50.8, 76.2), "J2": (101.6, 76.2),
     "U1": (160.02, 50.8), "C1": (190.5, 50.8),
     "R1": (167.64, 101.6), "R2": (182.88, 109.22), "Q1": (205.74, 101.6),
-    "R3": (241.3, 76.2), "D1": (241.3, 88.9), "D2": (241.3, 104.14), "JP1": (256.54, 104.14),
+    "R3": (241.3, 76.2), "D1": (241.3, 88.9),
     "J3": (271.78, 88.9), "C2": (284.48, 76.2),
     "J4": (160.02, 152.4), "J5": (215.9, 152.4), "R4": (243.84, 152.4), "R5": (259.08, 152.4),
     "TP1": (299.72, 139.7), "TP2": (314.96, 139.7), "TP3": (330.2, 139.7),

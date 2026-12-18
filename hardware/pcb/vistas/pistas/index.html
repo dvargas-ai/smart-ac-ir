@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Brisa PCB v0.1: las pistas, etapa por etapa</title>
+<style>
+  body { margin: 0; background: #0f1713; color: #e8efe9; font: 15px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 18px 24px 4px; }
+  p.sub { margin: 0 24px 14px; color: #9fb3a6; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 0 24px 24px; }
+  figure { margin: 0; background: #16241c; border-radius: 10px; padding: 10px; }
+  figure img { width: 100%; display: block; background: #1d3326; border-radius: 6px; }
+  figcaption { margin-top: 8px; font-size: 13px; color: #c9d6cd; }
+  figcaption b { color: #fff; display: block; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Brisa PCB v0.1: las pistas, etapa por etapa</h1>
+<p class="sub">Vista desde arriba. Rojo = cobre (pistas y patas), amarillo = lo que va impreso. El ESP32 se enchufa en las dos filas de arriba. La tierra no lleva pistas: va por el plano de cobre de la cara de abajo.</p>
+<div class="grid">
+  <figure><img src="etapa1-alimentacion.svg" alt="Etapa 1"><figcaption><b>1 · Alimentación</b>5 V (gruesa) bajando por el borde izquierdo hasta el LED; 3,3 V repartiéndose por una línea horizontal.</figcaption></figure>
+  <figure><img src="etapa2-emisor.svg" alt="Etapa 2"><figcaption><b>2 · Emisor IR</b>GPIO23 → 470 Ω → transistor → LED, abajo. La 47 Ω trae los 5 V al LED.</figcaption></figure>
+  <figure><img src="etapa3-receptor.svg" alt="Etapa 3"><figcaption><b>3 · Receptor IR</b>GPIO27 pasa por debajo del ESP32 y entre dos pines libres hasta el VS1838B.</figcaption></figure>
+  <figure><img src="etapa4-sensores.svg" alt="Etapa 4"><figcaption><b>4 · Sensores (Fase 2)</b>Sonda DS18B20 (bornera de la izquierda) y SHT31 por I²C (conector de 4 pines).</figcaption></figure>
+</div>
+</body>
+</html>
