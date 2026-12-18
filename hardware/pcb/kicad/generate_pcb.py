@@ -26,6 +26,7 @@ board.SetCopperLayerCount(2)
 settings = board.GetDesignSettings()
 settings.m_CopperEdgeClearance = MM(0.5)
 
+
 nets: dict[str, pcbnew.NETINFO_ITEM] = {}
 
 
@@ -70,17 +71,58 @@ for ref, (_lib_id, value, fpid, pin_nets, dnp, desc) in PARTS.items():
             # Unused ESP32 pin: same name KiCad gives it in the schematic (marked with an X there).
             pad.SetNet(net(f"unconnected-({ref}-Pin_{pad.GetNumber()}-Pad{pad.GetNumber()})", local=False))
 
-# Reference labels moved where they don't overlap other silkscreen.
-REF_LABEL = {"R1": (44.0, 47.0, 90), "R2": (48.4, 39.9, 0), "R5": (15.5, 47.0, 90), "D1": (39.9, 79.5, 0)}
+# Silkscreen labels: reference + value for every part, so soldering needs no other document.
+# (ref, x, y, angle). The KiCad reference field is hidden and replaced by this text.
+PART_LABEL = {
+    "R1": ("R1 470Ω", 44.0, 47.08, 90), "R2": ("R2 10k", 48.4, 47.08, 90),
+    "R3": ("R3 47Ω", 28.92, 70.5, 0), "R4": ("R4 4k7", 18.6, 47.08, 90),
+    "R5": ("R5 4k7", 15.5, 47.08, 90),
+    "C1": ("C1 100nF", 34.2, 50.5, 90), "C2": ("C2 100µF", 19.6, 63.4, 0),
+    "U1": ("U1 VS1838B", 26.5, 51.4, 0), "Q1": ("Q1 2N2222A", 44.0, 62.0, 0),
+    "D1": ("D1 LED IR", 41.6, 80.0, 90), "J3": ("J3 cable", 42.6, 74.0, 0),
+    "J4": ("J4 SHT31", 38.92, 52.8, 0), "J5": ("J5 DS18B20", 8.0, 58.4, 0),
+    "TP1": ("GND", 28.0, 62.4, 0), "TP2": ("5V", 14.0, 68.4, 0), "TP3": ("3V3", 34.0, 62.4, 0),
+}
+# Pin names next to the connectors.
+PIN_LABEL = [
+    ("3V3", 10.4, 54.24, 90), ("DATA", 10.4, 49.16, 90), ("GND", 10.4, 44.08, 90),  # J5
+    ("SDA", 36.0, 42.0, 0), ("SCL", 36.0, 44.54, 0), ("GND", 36.0, 47.08, 0), ("3V3", 36.0, 49.62, 0),  # J4
+]
+
+
+def silk(text, x, y, size=0.8, angle=0):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(text)
+    t.SetLayer(pcbnew.F_SilkS)
+    t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+    t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
+    t.SetTextThickness(MM(max(0.12, size * 0.15)))
+    t.SetTextAngleDegrees(angle)
+    board.Add(t)
+
+
 for fp in board.GetFootprints():
-    if fp.GetReference() in REF_LABEL:
-        x, y, a = REF_LABEL[fp.GetReference()]
-        fp.Reference().SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
-        fp.Reference().SetTextAngleDegrees(a)
+    ref = fp.GetReference()
+    if ref in PART_LABEL:
+        text, x, y, a = PART_LABEL[ref]
+        fp.Reference().SetVisible(False)
+        silk(text, x, y, 0.8, a)
+    elif ref in ("J1", "J2"):
+        fp.Reference().SetVisible(False)
+for text, x, y, a in PIN_LABEL:
+    silk(text, x, y, 0.8, a)
+
+# ESP32 pin names, printed under the module (visible while soldering the sockets).
+from diseno import ESP_LEFT, ESP_RIGHT  # noqa: E402
+for names, row_y, label_y in ((ESP_LEFT, 38.0, 34.6), (ESP_RIGHT, 12.6, 16.0)):
+    for n, name in enumerate(names):
+        silk(name, 44.0 - 2.54 * n, label_y, 0.8, 90)
 
 for ref in HOLES:
     x, y = HOLE_PLACE[ref]
-    footprint(FP["HOLE"], ref, "M3", x, y).SetBoardOnly(True)  # not in the schematic
+    hole = footprint(FP["HOLE"], ref, "M3", x, y)
+    hole.SetBoardOnly(True)  # not in the schematic
+    hole.Reference().SetVisible(False)
 
 # Board outline with rounded look kept simple: a rectangle on Edge.Cuts.
 w, h = BOARD
@@ -118,24 +160,36 @@ zone.SetLocalClearance(MM(0.4))
 zone.SetMinThickness(MM(0.25))
 board.Add(zone)
 
-# Silkscreen notes for whoever solders it.
-for text, x, y, size in [
-    ("BRISA v0.1", 18, 77.0, 1.5),
-    ("USB del ESP32 aqui", 12, 25, 1.0),
-    ("antena fuera de la placa ->", 33, 25, 1.0),
-    ("LED IR: apunta al aire ->", 20, 81.5, 0.9),
-]:
-    t = pcbnew.PCB_TEXT(board)
-    t.SetText(text)
-    t.SetLayer(pcbnew.F_SilkS)
-    t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
-    t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
-    t.SetTextThickness(MM(size * 0.15))
-    board.Add(t)
+# Titles and notes for whoever solders it.
+silk("BRISA v0.1", 18.0, 73.8, 1.6)
+silk("Damián Vargas · 2026", 18.0, 76.6, 1.0)
+silk("github.com/dvargas-ai/smart-ac-ir", 18.0, 78.8, 0.8)
+silk("LED IR: apunta al aire ->", 19.0, 81.6, 0.8)
+silk("<- USB del ESP32", 13.0, 25.0, 0.9)
+silk("antena fuera ->", 37.0, 25.0, 0.9)
+silk("J1", 46.6, 38.0, 0.8)
+silk("J2", 46.6, 12.6, 0.8)
 
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 out = HERE / "brisa.kicad_pcb"
 pcbnew.SaveBoard(str(out), board)
+
+# Solder mask color: only a preview for the 3D view (the real color is chosen when ordering).
+# The Python API does not expose the stackup, so it is written into the file directly.
+MASK = os.environ.get("BRISA_MASK", "Blue")
+STACKUP = (
+    '(stackup (layer "F.SilkS" (type "Top Silk Screen") (color "White"))'
+    f' (layer "F.Mask" (type "Top Solder Mask") (color "{MASK}") (thickness 0.01))'
+    ' (layer "F.Cu" (type "copper") (thickness 0.035))'
+    ' (layer "dielectric 1" (type "core") (thickness 1.51) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))'
+    ' (layer "B.Cu" (type "copper") (thickness 0.035))'
+    f' (layer "B.Mask" (type "Bottom Solder Mask") (color "{MASK}") (thickness 0.01))'
+    ' (layer "B.SilkS" (type "Bottom Silk Screen") (color "White"))'
+    ' (copper_finish "HAL SnPb") (dielectric_constraints no))'
+)
+text = out.read_text(encoding="utf-8")
+if "(stackup" not in text:
+    out.write_text(text.replace("(setup", "(setup\n\t\t" + STACKUP, 1), encoding="utf-8")
 
 # Report pad positions of the ESP32 headers so the orientation can be checked.
 for fp in board.GetFootprints():

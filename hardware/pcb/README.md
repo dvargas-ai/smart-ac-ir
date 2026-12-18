@@ -9,7 +9,7 @@
 
 | Vista 3D desde arriba | Las pistas, etapa por etapa |
 |---|---|
-| ![Vista 3D de la PCB v0.1](vistas/pcb-3d-arriba.png) | ![Pistas por etapas](vistas/pistas-por-etapas.jpg) |
+| ![Vista 3D de la PCB v0.1](vistas/pcb-3d-arriba.png) | ![Pistas por etapas](vistas/pistas-por-etapas.png) |
 
 > Junta en una sola placa el circuito que ya funciona en la protoboard (Fase 1) y deja **listos los conectores de la Fase 2**, para fabricarla una sola vez.
 > Circuito explicado conexión por conexión en [`docs/electronica/circuito-actual.md`](../../docs/electronica/circuito-actual.md).
@@ -103,7 +103,7 @@ El LED pide unos 70 mA en pulsos cortos. Una pista de 0,4 mm aguanta cerca de 1 
 | 5. Trazar las pistas en 4 etapas (alimentación, emisor, receptor, sensores) y pasar la DRC | Claude, con imágenes de cada etapa para el dueño | ✅ 0 errores, 0 sin conectar |
 | 5b. Comparar la placa con la protoboard (`verificar_vs_protoboard.py`) | Claude | ✅ 22/22 |
 | 5c. Medir el ESP32 (separación entre filas) | El dueño, con regla (2026-12-17) | ✅ ~25 mm entre filas, ~35 mm a lo largo de cada fila y placa de 50 × 28 mm: coincide con 25,4 mm y 15 pines × 2,54 mm |
-| 5d. Imprimir la placa a escala 1:1 y probar que las piezas entran | El dueño | ⏳ |
+| 5d. Imprimir la placa a escala 1:1 ([`imprimir/brisa-pcb-tamano-real.pdf`](imprimir/brisa-pcb-tamano-real.pdf)) y pinchar las piezas | El dueño | ⏳ |
 | 6. Esperar a que la Fase 2 funcione estable una semana | — | ⏳ |
 | 7. Generar los Gerbers y pedir a JLCPCB o PCBWay (5 placas: ~$2–5 más el envío a Ecuador) | El dueño | ⏳ |
 | 8. Soldar: primero las resistencias (lo más bajo), luego capacitores, transistor, receptor, tiras de pines y borneras | El dueño, con guía de seguridad | ⏳ |
@@ -138,3 +138,21 @@ Dibujar la placa no prueba nada por sí solo. Estas son las comprobaciones, de l
    - Que la **distancia entre las filas del ESP32** sea 25,4 mm. Se mide con calibrador. Si es 22,86 mm, se cambia una línea en `diseno.py`.
    - Imprimir la placa en papel **a escala 1:1**, pinchar las patas de cada pieza real y comprobar que entran.
 5. **Al soldar** (cuando llegue): antes de enchufar el ESP32, medir con el multímetro entre TP1 (GND) y TP2/TP3, y comprobar que **no hay corto**. Luego, con el ESP32 puesto, medir 5 V en TP2 y 3,3 V en TP3. Después, cargar el firmware de siempre y repetir las pruebas de la Fase 1.
+
+## 9. Cómo se ve impresa y dónde fabricarla
+
+**Serigrafía (lo impreso en blanco).** La placa ya trae todo lo necesario para soldar sin otro documento:
+- Cada pieza con su nombre **y su valor** (R1 470Ω, C2 100µF, Q1 2N2222A…).
+- Los nombres de los 30 pines del ESP32 junto a J1 y J2.
+- Los pines de los conectores (SDA, SCL, GND y 3V3 en J4; 3V3, DATA y GND en J5).
+- Los puntos de prueba marcados como GND, 5V y 3V3.
+- La firma: "BRISA v0.1 · Damián Vargas · 2026" y el link del repositorio.
+
+**Color.** La vista 3D está en **azul con letras blancas**: así lo pidió el dueño. El color no se dibuja, se elige al hacer el pedido (verde, azul, negro, rojo…). Para ver la vista en otro color, define `$env:BRISA_MASK = "Green"` y regenera.
+
+**Archivos de fábrica (Gerbers).** Son el "PDF" que entiende una fábrica de placas: un archivo por capa (cobre de arriba, cobre de abajo, serigrafía, máscara, contorno) más uno con los agujeros. **Todavía no se generan**: se hará cuando la Fase 2 esté probada.
+
+**¿Dónde hacerla?** Esta placa necesita **dos capas** (pistas arriba y tierra abajo), **máscara de color** y **serigrafía**.
+- Muchos talleres locales hacen placas artesanales de una sola capa, sin máscara ni letras. Antes de pedirla en un local (por ejemplo Megatrónica), hay que preguntar: *"¿hacen PCB de doble capa con agujeros metalizados, máscara antisoldante azul y serigrafía, a partir de Gerbers?"*.
+- Si no la hacen, la alternativa es JLCPCB o PCBWay: 5 placas por unos $2–5 más el envío a Ecuador. Se piden **solo las placas, sin ensamblar**, y se sueldan en casa.
+- Si solo hubiera opción de una capa, se puede rediseñar con pistas de tierra en lugar del plano.

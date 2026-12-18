@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Brisa PCB v0.1 · prueba en papel a tamaño real</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 210mm; height: 297mm; padding: 14mm 14mm; font: 10.5pt/1.4 "Segoe UI", system-ui, sans-serif; color: #111; }
+  h1 { font-size: 15pt; margin: 0 0 1mm; }
+  .sub { margin: 0 0 6mm; color: #444; }
+  .row { display: flex; gap: 10mm; align-items: flex-start; }
+  .board { width: 50mm; height: 84mm; flex: none; }
+  .board img { width: 50mm; height: 84mm; display: block; }
+  .cap { font-size: 8pt; color: #555; text-align: center; margin-top: 1.5mm; }
+  .ruler { margin: 7mm 0 2mm; }
+  .ruler .bar { width: 50mm; height: 4mm; border: 0.3mm solid #000; border-top: none;
+    background: repeating-linear-gradient(to right, #000 0 0.3mm, transparent 0.3mm 10mm); }
+  .ruler span { font-size: 8.5pt; }
+  ol { margin: 0; padding-left: 5mm; }
+  li { margin-bottom: 2.2mm; }
+  .warn { border: 0.4mm solid #000; padding: 3mm; margin-top: 4mm; font-size: 9.5pt; }
+  .foot { position: absolute; bottom: 10mm; left: 14mm; font-size: 8pt; color: #666; }
+</style>
+</head>
+<body>
+<h1>Brisa PCB v0.1 · prueba en papel a tamaño real</h1>
+<p class="sub">Vista desde arriba (lado de las piezas). Los círculos son los agujeros donde entran las patitas.</p>
+
+<div class="row">
+  <div class="board"><img src="placa-1a1.svg" alt="Placa a tamaño real"><div class="cap">Copia 1: para pinchar</div></div>
+  <div class="board"><img src="placa-1a1.svg" alt="Placa a tamaño real"><div class="cap">Copia 2: de repuesto</div></div>
+  <div>
+    <b>Pasos</b>
+    <ol>
+      <li><b>Imprime al 100 %</b> ("Tamaño real" o "Escala 100 %"). Nunca "Ajustar a la página".</li>
+      <li><b>Mide con una regla</b> la barra de abajo: debe medir <b>exactamente 5 cm</b>. La placa debe medir 5 × 8,4 cm. Si no coincide, la impresora escaló la hoja: revisa el paso 1.</li>
+      <li>Pega la copia 1 sobre un cartón o espuma.</li>
+      <li><b>Pincha cada pieza</b> en sus agujeros, guiándote por los nombres impresos: R1 470 Ω, R2 10k, R3 47 Ω, C1, C2, Q1, U1, D1 y las tiras hembra J1 y J2.</li>
+      <li>Al final, <b>pon el ESP32</b> en las tiras J1 y J2. Su USB debe quedar a la izquierda y la antena saliendo por la derecha.</li>
+      <li>Toma una foto y mándala.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="ruler"><div class="bar"></div><span>← esta barra debe medir 5 cm (marcas cada 1 cm) →</span></div>
+
+<div class="warn">
+  <b>Qué revisar:</b> que cada pata entre sin forzar en su agujero, que las piezas no choquen entre sí y que las dos filas de pines del ESP32 coincidan con J1 y J2 (≈2,5 cm entre filas).
+  Las piezas de la Fase 2 (J4 del SHT31, J5 de la sonda, R4, R5) se prueban cuando lleguen.
+</div>
+
+<div class="foot">Generado desde hardware/pcb/kicad · github.com/dvargas-ai/smart-ac-ir</div>
+</body>
+</html>
