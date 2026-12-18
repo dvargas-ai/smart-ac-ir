@@ -28,10 +28,20 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 
 ## 📸 El prototipo
 
-| Prototipo funcionando en casa | Detalle del emisor IR |
-|---|---|
-| ![Prototipo de la fase 1 encendido: ESP32 y circuito infrarrojo en la protoboard](docs/guias/fotos/prototipo-fase1-2026-12-18.jpg) | ![LED infrarrojo, transistor 2N2222A y resistencias en la protoboard](docs/guias/fotos/t7-emisor-rearmado-1000117936-2026-12-16.jpg) |
-| ESP32 + protoboard, alimentado por un cargador USB de 5 V. | LED IR de 940 nm controlado por un transistor 2N2222A (470 Ω en la base, 47 Ω en el LED). |
+<table>
+  <tr>
+    <th width="50%">Prototipo funcionando en casa</th>
+    <th width="50%">Detalle del emisor IR</th>
+  </tr>
+  <tr>
+    <td><img src="docs/guias/fotos/prototipo-fase1-2026-12-18.jpg" width="500" alt="Prototipo de la fase 1 encendido: ESP32 y circuito infrarrojo en la protoboard"></td>
+    <td><img src="docs/guias/fotos/t7-emisor-rearmado-1000117936-2026-12-16.jpg" width="500" alt="LED infrarrojo, transistor 2N2222A y resistencias en la protoboard"></td>
+  </tr>
+  <tr>
+    <td>ESP32 + protoboard, alimentado por un cargador USB de 5 V.</td>
+    <td>LED IR de 940 nm controlado por un transistor 2N2222A (470 Ω en la base, 47 Ω en el LED).</td>
+  </tr>
+</table>
 
 **¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [especificación v0.1](hardware/pcb/README.md)
 
