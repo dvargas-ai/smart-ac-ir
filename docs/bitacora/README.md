@@ -1,5 +1,7 @@
 # Bitácora
 
+> «El dueño» soy yo, Damián. Estas notas las redactaron los asistentes de IA (Codex y Claude) durante el trabajo; las decisiones son mías.
+
 Un archivo por sesión de trabajo, con nombre `AAAA-MM-DD.md`: qué se hizo, mediciones, problemas y quién participó (incluidas las aportaciones del compañero).
 
 | Fecha | Tema |

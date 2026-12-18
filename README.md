@@ -16,17 +16,17 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 
 ---
 
-## ✅ Lo que ya funciona (medido, no prometido)
+## Lo que ya funciona
 
 | | Resultado | Evidencia |
 |---|---|---|
-| 📡 **Leer el control original** | Se decodificó el protocolo **TCL112AC** (tramas de 14 bytes) con un receptor VS1838B. | [capturas](firmware/ir-research/captures/RESUMEN.md) |
-| 💡 **Hablarle al aire desde el ESP32** | La trama emitida, recibida en lazo por el propio receptor, coincide byte a byte. El aire obedece desde la app: encendido, apagado, temperatura y Eco (las demás funciones se están probando). | [ir-tx-test](firmware/ir-tx-test/README.md) |
-| 🌍 **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
-| ⏰ **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
-| 🧪 **Pruebas** | App 19/19 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
+| **Leer el control original** | Se decodificó el protocolo **TCL112AC** (tramas de 14 bytes) con un receptor VS1838B. | [capturas](firmware/ir-research/captures/RESUMEN.md) |
+| **Hablarle al aire desde el ESP32** | La trama emitida, recibida en lazo por el propio receptor, coincide byte a byte. El aire obedece desde la app: encendido, apagado, temperatura y Eco (las demás funciones se están probando). | [ir-tx-test](firmware/ir-tx-test/README.md) |
+| **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
+| **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
+| **Pruebas** | App 19/19 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
 
-## 📸 El prototipo
+## El prototipo
 
 <table>
   <tr>
@@ -47,14 +47,14 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 
 Esquema y montaje: [esquema eléctrico](docs/guias/protoboard/brisa-esquema.svg) · [montaje en protoboard](docs/guias/protoboard/brisa-montaje.svg) · [guía interactiva paso a paso](docs/guias/protoboard/index.html) · [más de 50 fotos del proceso](docs/guias/fotos/).
 
-## 🧭 Cómo funciona
+## Cómo funciona
 
 ```mermaid
 flowchart LR
-    U[📱 App Brisa<br/>PWA en Cloudflare Pages] -- "HTTPS + Realtime<br/>(inicio de sesión)" --> S[(Supabase<br/>Auth · Postgres · RLS)]
+    U[App Brisa<br/>PWA en Cloudflare Pages] -- "HTTPS + Realtime<br/>(inicio de sesión)" --> S[(Supabase<br/>Auth · Postgres · RLS)]
     E[ESP32<br/>emisor + receptor IR] -- "HTTPS saliente<br/>sondeo cada 2 s" --> S
-    E -- infrarrojo TCL112AC --> AC[❄️ Aire acondicionado<br/>sin modificar]
-    R[🎛️ Control original] -- infrarrojo --> E
+    E -- infrarrojo TCL112AC --> AC[Aire acondicionado<br/>sin modificar]
+    R[Control original] -- infrarrojo --> E
     E -. "horarios y límites<br/>se ejecutan aquí" .-> E
 ```
 
@@ -67,7 +67,7 @@ Más detalle en el [modelo de estado](docs/arquitectura/modelo-de-estado.md).
 
 También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulado) para desarrollar sin internet. Ver [backend](backend/README.md).
 
-## 🗺️ Hoja de ruta
+## Hoja de ruta
 
 - [x] **Fase 0: planificación.** Requisitos, [auditoría técnica](docs/auditoria/AUDITORIA_TECNICA_v1.md), lista de materiales y [ADR 0001](docs/decisiones/0001-alcance-v1-y-stack.md).
 - [x] **Fase 1: validación IR con hardware real.** Lectura del control, emisión desde el ESP32 y el aire obedeciendo.
@@ -77,7 +77,7 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 - [ ] **Fase 3: datos y ML.** Sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
 - [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D.
 
-## 🧠 Lo que el proyecto demuestra
+## Qué incluye el proyecto
 
 | Área | Qué se hace aquí |
 |---|---|
@@ -86,7 +86,7 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 | **Embebidos / IoT** | ESP32 con PlatformIO, ingeniería inversa de un protocolo IR, TLS con varias CA raíz, NVS, LittleFS y ejecución local de horarios. |
 | **Método** | Riesgos validados primero, y una [bitácora de laboratorio](docs/bitacora/) fechada de cada sesión, con sus errores incluidos. |
 
-## 🛡️ Seguridad
+## Seguridad
 
 - **Nunca** se abre ni se modifica el aire, ni se trabaja con 220 V. Todo va por USB a 5 V.
 - Ningún puerto abierto en el router: el ESP32 solo inicia conexiones salientes.
@@ -94,7 +94,7 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 - No hay secretos en el repositorio: se usan `.env` y `secrets.yaml` (ver [`.env.example`](.env.example)).
 - Límites de seguridad opcionales en el propio equipo: temperatura mínima y apagado automático.
 
-## 🚀 Cómo probarlo
+## Cómo probarlo
 
 ```powershell
 # App (modo demostración, sin hardware): http://localhost:5173/?preview=1
@@ -109,7 +109,7 @@ cd cloud; node --test supabase/rls.test.mjs
 
 Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) · [nube](cloud/README.md) · [firmware](firmware/README.md) · [ciencia de datos](data-science/README.md).
 
-## 📂 Estructura
+## Estructura
 
 ```text
 ├── app/            PWA "Brisa" (React + TypeScript + Vite + Tailwind)
@@ -122,7 +122,7 @@ Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) �
 └── media/          Fotos del equipo y capturas de la app
 ```
 
-## 🤝 Cómo se hizo
+## Cómo se hizo
 
 Soy estudiante de Ciencia de Datos e IA y empecé este proyecto **sin saber nada de electrónica**. Lo construí con dos asistentes de IA:
 - **Codex** programó y me guió en el montaje, siguiendo [`AGENTS.md`](AGENTS.md).
@@ -130,10 +130,10 @@ Soy estudiante de Ciencia de Datos e IA y empecé este proyecto **sin saber nada
 
 Cada sesión, con sus errores, mediciones con el multímetro y correcciones, está en [`docs/bitacora/`](docs/bitacora/).
 
-## 👤 Autor
+## Autor
 
 **Damián Vargas**, estudiante de Ingeniería en Ciencia de Datos e Inteligencia Artificial en la ESPOL (Ecuador).
 
-## 📄 Licencia
+## Licencia
 
 El software se publica bajo [MIT](LICENSE). Cuando se publiquen, el hardware irá bajo CERN-OHL-P y los datos bajo CC BY 4.0.
