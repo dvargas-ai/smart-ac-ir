@@ -43,3 +43,22 @@ export function routineDays(g: Routine) {
   if (g.on) return g.on.days
   return g.off?.days ?? []
 }
+
+/** Minutos entre encender y apagar (si apaga al día siguiente, cruza la medianoche). */
+export function routineSpan(onTime: string, offTime: string) {
+  return (toMinutes(offTime) - toMinutes(onTime) + 1440) % 1440 || 1440
+}
+
+const DAY_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const DAY_ABBR = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+
+/** Los días en palabras: "Todos los días", "Lunes a viernes", "Lun, Mié y Vie"… */
+export function daysText(days: number[]) {
+  const d = [...new Set(days)]
+  if (d.length === 7) return 'Todos los días'
+  if (d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x))) return 'Lunes a viernes'
+  if (d.length === 2 && d.includes(0) && d.includes(6)) return 'Fines de semana'
+  if (d.length === 1) return DAY_FULL[d[0]]
+  const names = [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(x)).map((x) => DAY_ABBR[x])
+  return names.length ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : 'Sin días'
+}

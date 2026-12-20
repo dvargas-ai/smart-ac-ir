@@ -4,19 +4,12 @@ import { Btn, Glass, LargeTitle, Row, SectionLabel, Segmented, Sheet, Stepper, T
 import { DAYS_NAME, dur, hm, TT } from '../lib/format'
 import { LABEL_FAN, LABEL_MODE, nextRun, useApp, type Fan, type Mode, type Rule } from '../store'
 import { cloudMode } from '../lib/cloud'
-import { groupRoutines, offIsNextDay, routineDays, shiftDays, type Routine } from '../lib/routines'
+import { daysText, groupRoutines, offIsNextDay, routineDays, routineSpan, shiftDays, type Routine } from '../lib/routines'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]
 const LETTER = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 /** El ESP32 guarda hasta 8 horarios: 4 rutinas con encendido y apagado. */
 const MAX_RULES = 8
-
-function daysText(d: number[]) {
-  if (d.length === 7) return 'Todos los días'
-  if (d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x))) return 'Lunes a viernes'
-  if (d.length === 2 && d.includes(0) && d.includes(6)) return 'Fines de semana'
-  return ORDER.filter((x) => d.includes(x)).map((x) => DAYS_NAME[x]).join(', ')
-}
 
 export default function Schedules() {
   const s = useApp()
@@ -30,7 +23,7 @@ export default function Schedules() {
 
   const upcoming = rules
     .filter((r) => r.enabled)
-    .map((r) => ({ r, at: s.preview ? nextRun(r, clock) : r.nextAt ?? null }))
+    .map((r) => ({ r, at: s.preview ? nextRun(r, clock) : r.nextAt ?? nextRun(r, clock) }))
     .filter((x) => x.at !== null)
     .sort((a, b) => a.at! - b.at!)
   const next = upcoming[0]
@@ -113,7 +106,7 @@ export default function Schedules() {
         )}
         <div className="mt-4 flex gap-2.5 rounded-[18px] bg-fg/[0.05] p-3 text-[12.5px] leading-snug text-fg2">
           <Icon name="puck" size={18} className="mt-0.5 shrink-0 text-ice" />
-          Los horarios viven en el dispositivo: funcionan aunque tu teléfono, el internet o el servidor estén apagados. Solo necesita corriente.
+          Se guardan en el equipo: funcionan aunque tu teléfono o el internet estén apagados.
         </div>
       </Glass>
 
@@ -123,36 +116,44 @@ export default function Schedules() {
           {routines.length === 0 && <Glass className="p-4 text-sm text-fg2">Crea una rutina con el botón +: elige a qué hora encender, a qué hora apagar y qué días.</Glass>}
           {routines.map((g) => {
             const enabled = Boolean(g.on?.enabled || g.off?.enabled)
-            const times = [g.on, g.off].filter(Boolean).map((r) => (r!.enabled ? (s.preview ? nextRun(r!, clock) : r!.nextAt ?? null) : null)).filter((t): t is number => t !== null)
+            const times = [g.on, g.off].filter(Boolean).map((r) => (r!.enabled ? (s.preview ? nextRun(r!, clock) : r!.nextAt ?? nextRun(r!, clock)) : null)).filter((t): t is number => t !== null)
             const at = times.length ? Math.min(...times) : null
-            const days = routineDays(g)
             const nextDay = g.on && g.off && offIsNextDay(g.on.time, g.off.time)
+            const span = g.on && g.off ? routineSpan(g.on.time, g.off.time) : null
+            const slot = (r: Rule | undefined, kind: 'on' | 'off') => (
+              <div className={`min-w-0 ${r ? '' : 'opacity-40'}`}>
+                <div className={`flex items-center gap-1 text-[12px] font-medium ${kind === 'on' ? 'text-ice' : 'text-fg2'}`}>
+                  <Icon name="power" size={12} stroke={2.4} />{kind === 'on' ? 'Enciende' : 'Apaga'}
+                </div>
+                <div className="tnum mt-0.5 text-[30px] font-light leading-none tracking-[-0.03em]">{r ? r.time : '--:--'}</div>
+                <div className="mt-1 h-4 truncate text-[11.5px] text-fg3">{r ? (kind === 'off' && nextDay ? 'día siguiente' : '') : kind === 'on' ? 'no enciende' : 'no se apaga sola'}</div>
+              </div>
+            )
             return (
               <Glass key={g.key} className={`transition-opacity ${enabled ? '' : 'opacity-60'}`}>
-                <div className="flex items-start gap-3 p-4">
+                <div className="flex items-center gap-3 px-4 pt-4">
                   <button type="button" disabled={off} onClick={() => setEdit(g)} className="min-w-0 flex-1 text-left">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      {g.on && <span className="flex items-baseline gap-1.5"><span className="text-[12px] font-medium text-ice">Enciende</span><span className="tnum text-[28px] font-light leading-none tracking-[-0.03em]">{g.on.time}</span></span>}
-                      {g.on && g.off && <Icon name="chevR" size={16} className="self-center text-fg3" />}
-                      {g.off && <span className="flex items-baseline gap-1.5"><span className="text-[12px] font-medium text-fg2">Apaga</span><span className="tnum text-[28px] font-light leading-none tracking-[-0.03em]">{g.off.time}</span>{nextDay && <span className="text-[11px] text-fg3">+1 día</span>}</span>}
-                    </div>
-                    <div className="mt-1.5 truncate text-[14px]">{g.name}</div>
-                    <div className="mt-0.5 truncate text-[12.5px] text-fg3">
-                      {g.on ? `${TT(g.on.target, u)} · ${LABEL_MODE[g.on.mode]} · ${LABEL_FAN[g.on.fan]}${g.on.sleep ? ' · Sueño' : ''}${g.on.eco ? ' · Eco' : ''}` : 'Solo apaga el aire'}
-                    </div>
+                    <div className="truncate text-[16px] font-medium">{g.name}</div>
+                    <div className="truncate text-[12.5px] text-fg3">{daysText(routineDays(g))}</div>
                   </button>
                   <Toggle label={`Activar ${g.name}`} checked={enabled} disabled={off} onChange={(v) => setRules((rs) => rs.map((x) => (x.id === g.on?.id || x.id === g.off?.id ? { ...x, enabled: v } : x)))} />
                 </div>
-                <div className="flex items-center justify-between border-t border-line px-4 py-2.5">
-                  <div className="flex gap-1">
-                    {ORDER.map((d) => (
-                      <span key={d} className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-[10.5px] ${days.includes(d) ? 'bg-fg/12 text-fg' : 'text-fg3/70'}`}>
-                        {LETTER[d]}
-                      </span>
-                    ))}
+                <button type="button" disabled={off} onClick={() => setEdit(g)} aria-label={`Editar ${g.name}`} className="block w-full px-4 pb-4 pt-3 text-left">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[18px] bg-fg/[0.05] px-3.5 py-3">
+                    {slot(g.on, 'on')}
+                    <div className="flex flex-col items-center gap-1 text-fg3">
+                      <Icon name="chevR" size={16} />
+                      {span !== null && <span className="whitespace-nowrap text-[11px]">{dur(span)}</span>}
+                    </div>
+                    <div className="justify-self-end text-right [&>div>div:first-child]:justify-end">{slot(g.off, 'off')}</div>
                   </div>
-                  <span className="text-[12px] text-fg3">{at ? `${dayWord(at)} ${hm(at)}` : enabled ? 'activa' : 'desactivada'}</span>
-                </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-3 px-1 text-[12.5px]">
+                    <span className="truncate text-fg2">
+                      {g.on ? `${TT(g.on.target, u)} · ${LABEL_MODE[g.on.mode]} · ${LABEL_FAN[g.on.fan]}${g.on.sleep ? ' · Sueño' : ''}${g.on.eco ? ' · Eco' : ''}` : 'Solo apaga el aire'}
+                    </span>
+                    <span className="shrink-0 text-fg3">{at ? `Próxima: ${dayWord(at)} ${hm(at)}` : enabled ? '' : 'Desactivada'}</span>
+                  </div>
+                </button>
               </Glass>
             )
           })}
@@ -223,8 +224,7 @@ function RoutineEditor({ routine, others, freeSlots, onClose, onSave, onDelete, 
   const [changedDay, setChangedDay] = useState<number | null>(null)
   const set = (p: Partial<typeof cfg>) => setCfg((x) => ({ ...x, ...p }))
   const nextDay = useOn && useOff && offIsNextDay(onTime, offTime)
-  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
-  const lasts = useOn && useOff ? ((toMin(offTime) - toMin(onTime) + 1440) % 1440 || 1440) : null
+  const lasts = useOn && useOff ? routineSpan(onTime, offTime) : null
   const cutShort = lasts !== null && limits.autoOffOn && lasts > limits.hours * 60
   const trimmed = name.trim()
   const duplicate = others.some((g) => g.name === trimmed)
@@ -291,7 +291,9 @@ function RoutineEditor({ routine, others, freeSlots, onClose, onSave, onDelete, 
             <div className={useOff ? '' : 'pointer-events-none opacity-35'}>{timeInput(offTime, setOffTime, 'Hora de apagar')}</div>
           </div>
         </div>
-        {nextDay && <p className="-mt-2 px-1 text-[12.5px] text-fg3">Se apaga al día siguiente a las {offTime}.</p>}
+        {useOn && useOff && <p className="-mt-2 rounded-[14px] bg-fg/[0.05] px-3 py-2 text-[12.5px] leading-snug text-fg2">
+          Enciende a las {onTime} y se apaga a las {offTime}{nextDay ? ' del día siguiente' : ''}. Dura {dur(lasts!)}.
+        </p>}
         {cutShort && <p role="alert" className="-mt-2 rounded-[14px] bg-warn/10 px-3 py-2 text-[12.5px] leading-snug text-warn">
           Esta rutina dura {Math.floor(lasts! / 60)} h{lasts! % 60 ? ` ${lasts! % 60} min` : ''}, pero el apagado automático está en {limits.hours} h: el aire se apagaría antes. Cámbialo en Límites de seguridad.
         </p>}

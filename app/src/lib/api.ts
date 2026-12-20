@@ -134,7 +134,7 @@ export function orderStatus(order: Order | null, sent: Snapshot['sent']): SendSt
 
 export function decodeRule(rule: ScheduleRecord): Rule {
   const target = decodeTarget(rule.target)
-  return { id: rule.id, name: rule.label, time: rule.local_time, days: rule.days.map(day => day % 7),
+  return { id: rule.id, name: rule.label, time: rule.local_time.slice(0, 5), days: rule.days.map(day => day % 7),
     action: target.power ? 'on' : 'off', target: target.target, mode: target.mode, fan: target.fan,
     sleep: target.sleep, eco: target.eco, enabled: rule.enabled, nextAt: rule.next_run_at ? Date.parse(rule.next_run_at) : null }
 }

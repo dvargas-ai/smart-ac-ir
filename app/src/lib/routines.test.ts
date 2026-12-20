@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupRoutines, offIsNextDay, shiftDays } from './routines'
+import { daysText, groupRoutines, offIsNextDay, routineSpan, shiftDays } from './routines'
 import type { Rule } from '../store'
 
 const rule = (id: string, name: string, action: 'on' | 'off', time = '22:00'): Rule => ({
@@ -24,5 +24,17 @@ describe('rutinas', () => {
   it('corre los días y pasa de sábado a domingo', () => {
     expect(shiftDays([5, 6], 1)).toEqual([0, 6])
     expect(shiftDays([0], -1)).toEqual([6])
+  })
+  it('calcula cuánto dura la rutina, también pasando la medianoche', () => {
+    expect(routineSpan('21:00', '06:30')).toBe(570)
+    expect(routineSpan('16:30', '16:32')).toBe(2)
+    expect(routineSpan('08:00', '08:00')).toBe(1440)
+  })
+  it('escribe los días en palabras', () => {
+    expect(daysText([0, 1, 2, 3, 4, 5, 6])).toBe('Todos los días')
+    expect(daysText([1, 2, 3, 4, 5])).toBe('Lunes a viernes')
+    expect(daysText([6, 0])).toBe('Fines de semana')
+    expect(daysText([0])).toBe('Domingo')
+    expect(daysText([5, 1, 3])).toBe('Lun, Mié y Vie')
   })
 })
