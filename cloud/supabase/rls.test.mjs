@@ -26,7 +26,7 @@ test('RLS separa dueño, nodo, tercero y sesión anónima', async () => {
       grant usage on schema auth to authenticated, anon;
       create publication supabase_realtime;
     `)
-    for (const migration of ['001_brisa.sql', '002_telemetry_guard.sql']) {
+    for (const migration of ['001_brisa.sql', '002_telemetry_guard.sql', '003_long_poll.sql']) {
       await db.exec(await readFile(new URL(`migrations/${migration}`, import.meta.url), 'utf8'))
     }
     await db.query('insert into auth.users values ($1),($2),($3)', [owner, node, other])

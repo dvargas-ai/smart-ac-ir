@@ -4,7 +4,7 @@ Preparación local. Aplicar la migración y publicar la PWA después de la revis
 
 ```powershell
 npm.cmd ci --prefix cloud
-node --test cloud/supabase/rls.test.mjs
+node --test cloud/supabase/rls.test.mjs cloud/supabase/long-poll.test.mjs
 ```
 
 La prueba usa PostgreSQL embebido, con dos identidades vinculadas, una cuenta ajena y una sesión anónima. Emula Auth con un UID de sesión. Para aceptar el despliegue, repite las comprobaciones con usuarios reales del proyecto de ensayo y valida PostgREST y Realtime.
@@ -31,3 +31,7 @@ La exportación CSV se realiza con los permisos de la cuenta del dueño. La tele
 
 
 Para comprobar el aislamiento con una cuenta de prueba sin vínculo, ejecuta `python cloud/supabase/check-live.py ruta-del-informe.json`. Usa la configuración pública de `.env`. La consola pide las credenciales y el informe solo incluye los resultados de permisos.
+
+## Espera abierta (003)
+
+`supabase/migrations/003_long_poll.sql` agrega `brisa_wait`, que el firmware usa en lugar de preguntar cada 2 s. Aplicada en Brisa el 2026-12-20: la mediana entre crear una orden y emitirla bajó de 1,62 s a 0,53 s. Detalle en [la bitácora](../docs/bitacora/2026-12-20.md).

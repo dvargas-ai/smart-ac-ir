@@ -104,7 +104,7 @@ cd app; npm install; npm run dev
 cd app; npm test -- --run
 cd backend; .\.venv\Scripts\python.exe -m pytest -q
 cd data-science; .\.venv\Scripts\python.exe -m pytest -q
-cd cloud; node --test supabase/rls.test.mjs
+cd cloud; node --test supabase/rls.test.mjs supabase/long-poll.test.mjs
 ```
 
 Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) · [nube](cloud/README.md) · [firmware](firmware/README.md) · [ciencia de datos](data-science/README.md).

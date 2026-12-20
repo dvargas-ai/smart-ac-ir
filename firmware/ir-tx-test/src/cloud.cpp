@@ -11,6 +11,7 @@
 namespace {
 Preferences nvs;
 constexpr size_t kMaxCaBytes = 7000;
+constexpr int kLongPollMs = 4500;  // Por debajo del límite de 8 s de Supabase para cada consulta.
 String url, apiKey, email, password, rootCaBundle;
 String jwt, refreshToken;
 uint32_t refreshAt = 0;
@@ -44,7 +45,8 @@ bool push(QueueHandle_t queue, const String& value) {
   return false;
 }
 
-int post(const String& path, const String& body, String& reply, bool authenticated) {
+int post(const String& path, const String& body, String& reply, bool authenticated,
+         uint16_t timeoutMs = 2200) {
   // El cliente y la conexión pertenecen exclusivamente a la tarea de red.
   static WiFiClientSecure client;
   static HTTPClient http;
@@ -56,7 +58,7 @@ int post(const String& path, const String& body, String& reply, bool authenticat
   http.setReuse(true);
   #endif
   http.setConnectTimeout(1800);
-  http.setTimeout(2200);
+  http.setTimeout(timeoutMs);
   if (!http.begin(client, url + path)) return -1;
   http.addHeader("apikey", apiKey);
   if (authenticated) http.addHeader("Authorization", "Bearer " + jwt);
@@ -76,7 +78,7 @@ int post(const String& path, const String& body, String& reply, bool authenticat
   if (status < 0) client.stop();
   http.end();
   #ifdef BRISA_TLS_TIMING
-  if (path == "/rest/v1/rpc/brisa_poll")
+  if (path.startsWith("/rest/v1/rpc/brisa_") && !path.endsWith("report") && !path.endsWith("telemetry"))
     Serial.printf("BRISA_TLS poll socket_previo=%u ms=%lu http=%d heap=%u\n",
                   socketOpen, millis() - started, status, ESP.getFreeHeap());
   #endif
@@ -136,6 +138,9 @@ void uploadTelemetry() {
 
 void network(void*) {
   uint32_t waitMs = 2000, lastHeartbeat = 0;
+  // Espera abierta (003_long_poll.sql). Si Supabase aún no tiene brisa_wait (404),
+  // se vuelve a la consulta de siempre cada 2 s.
+  bool longPoll = true;
   String* pendingReport = nullptr;
   for (;;) {
     const uint32_t started = millis();
@@ -153,7 +158,18 @@ void network(void*) {
         const bool heartbeat = lastHeartbeat == 0 || millis() - lastHeartbeat >= 45000;
         args["p_heartbeat"] = heartbeat;
         String reply;
-        success = post("/rest/v1/rpc/brisa_poll", serialize(args.as<JsonVariantConst>()), reply, true) == 200;
+        int status;
+        if (longPoll) {
+          args["p_wait_ms"] = kLongPollMs;
+          status = post("/rest/v1/rpc/brisa_wait", serialize(args.as<JsonVariantConst>()), reply, true, 9000);
+          if (status == 404) {
+            longPoll = false;
+            Serial.println("BRISA_CLOUD sin brisa_wait: consulta cada 2 s");
+          }
+        } else {
+          status = post("/rest/v1/rpc/brisa_poll", serialize(args.as<JsonVariantConst>()), reply, true);
+        }
+        success = status == 200;
         if (success && reply.length() <= 16000 && push(inbound, reply) && heartbeat) {
           lastHeartbeat = millis();
           uploadTelemetry();
@@ -163,7 +179,9 @@ void network(void*) {
       }
     }
     if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();
-    waitMs = success ? 2000 : std::min<uint32_t>(waitMs * 2, 60000);
+    // Con espera abierta la siguiente consulta sale enseguida; el mínimo de 1 s evita
+    // repetir sin pausa si Supabase responde de inmediato (pulso, configuración).
+    waitMs = success ? (longPoll ? 1000 : 2000) : std::min<uint32_t>(waitMs * 2, 60000);
     const auto elapsed = millis() - started;
     vTaskDelay(pdMS_TO_TICKS(elapsed < waitMs ? waitMs - elapsed : 20));
   }
