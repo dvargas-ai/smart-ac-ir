@@ -6,6 +6,7 @@ import { ago, dur, hm, T, TT } from '../lib/format'
 import { roundTimerHours, timerLabel, TIMER_MAX_MINUTES } from '../lib/timer'
 import { cloudMode } from '../lib/cloud'
 import { activeScene } from '../lib/scenes'
+import { orderNote } from '../lib/triad'
 import { LABEL_FAN, LABEL_MODE, useApp, type Ac, type Fan, type Mode } from '../store'
 
 /** Velocidad que había antes de activar Turbo; se restaura al quitarlo. */
@@ -415,7 +416,7 @@ export default function Control() {
         </p>
         <div className="mt-4 space-y-3">
           {[
-            { c: 'text-fg', g: <span className="h-3 w-3 rounded-full border-[1.5px] border-dashed border-current" />, t: 'Pedido', d: 'Lo que elegiste en la app. Puede no haberse enviado todavía.' },
+            { c: 'text-fg', g: <span className="h-3 w-3 rounded-full border-[1.5px] border-dashed border-current" />, t: 'Pedido', d: 'Lo que elegiste en la app. Puede no haberse enviado todavía. Si después usas el control físico, el aire obedece al control y aquí lo verás como «cambiado con el control».' },
             { c: 'text-ice', g: <Icon name="ir" size={15} />, t: 'Enviado', d: 'Lo último que el dispositivo emitió por infrarrojo (o escuchó del control remoto).' },
             { c: 'text-warm', g: <span className="h-3 w-3 rounded-full bg-current" />, t: 'Medido', d: 'Lo que dicen los sensores: habitación, humedad y salida de aire.' },
             { c: 'text-est', g: <span className="font-mono text-[13px]">≈</span>, t: 'Estimado', d: 'Lo que calcula un modelo: compresor, tiempo, energía y costo. Siempre con su rango.' },
@@ -465,10 +466,9 @@ function EtaLine() {
 
 function Triad({ onWhy }: { onWhy: () => void }) {
   const s = useApp()
-  const { ac, send, live, settings, demo } = s
+  const { send, live, settings, demo } = s
   const u = settings.unit
-  const diff =
-    ac.power !== send.sent.power || ac.target !== send.sent.target || ac.mode !== send.sent.mode || ac.fan !== send.sent.fan || ac.turbo !== send.sent.turbo || ac.eco !== send.sent.eco || ac.sleep !== send.sent.sleep
+  const note = orderNote(s.desired, send.sent, send.via)
   const sentAgo = send.at ? ago((s.clock - send.at) / 1000) : '—'
   const show = (a: Ac) => (a.power ? (a.mode === 'fan' ? 'Vent.' : TT(a.target, u)) : 'Apagado')
 
@@ -506,7 +506,7 @@ function Triad({ onWhy }: { onWhy: () => void }) {
         : 'Enviado · sin comprobación térmica para este cambio'}</span>
       break
     case 'idle':
-      line = <span className="text-fg2">{send.via === 'remote' ? `Desde el mando · ${sentAgo}` : 'Cómo sabemos lo que pasa'}</span>
+      line = <span className="text-fg2">{send.via === 'remote' ? `Desde el control físico · ${sentAgo}` : 'Cómo sabemos lo que pasa'}</span>
       break
     case 'verified':
       line =
@@ -542,8 +542,8 @@ function Triad({ onWhy }: { onWhy: () => void }) {
           glyph={<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-current" />}
           tone="text-fg"
           value={s.desired ? show(s.desired) : '—'}
-          sub={!s.desired ? 'sin órdenes' : diff ? 'distinto de enviado' : 'igual a enviado'}
-          highlight={!!s.desired && diff}
+          sub={note}
+          highlight={!!s.desired && note !== 'igual a enviado'}
         />
         <Cell
           label="Enviado"

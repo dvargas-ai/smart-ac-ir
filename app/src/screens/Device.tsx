@@ -75,7 +75,7 @@ function ConnectedDevice() {
           <Row icon="ir" title={device?.protocol ?? 'Protocolo pendiente'} sub={device?.protocol_confirmed ? 'Confirmado' : 'Pendiente de validar con hardware'} last />
         </Glass>
       </section>
-      {simulated && <Btn icon="remote" disabled={s.demo.offline} onClick={() => { s.simulateRemote(); s.setTab('control') }}>Simular uso del mando</Btn>}
+      {simulated && <Btn icon="remote" disabled={s.demo.offline} onClick={() => { s.simulateRemote(); s.setTab('control') }}>Simular uso del control físico</Btn>}
     </div>
   )
 }

@@ -5,6 +5,9 @@ import {
 } from './api'
 import { LIMIT_OFF_MIN, LIMIT_OFF_MINUTES } from './limits'
 import type { Ac, Limits, Rule, SendState, Settings, Toast } from '../store'
+
+// Quién cambió el aire después del último pedido de la app (ver la tabla events en Supabase).
+const OTHER_SOURCES = ['remote', 'schedule', 'timer', 'safety']
 import { cloudMode } from './cloud'
 
 const OFF = decodeTarget({ power: false, target_c: 24, mode: 'cool', fan: 'auto', extras: {} })
@@ -222,7 +225,7 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
     snapshot, connection, canCommand, refreshConnection: () => refresh(), hasReading: measured?.room_c != null,
     demo: { offline, unconfirmed: order?.effect === 'inconclusive', netError: connection === 'offline', emptyHistory: !measured },
     ac, desired: draft?.value ?? desired, update, transmit: () => update({}, { now: true }),
-    send: { sent, at: report ? Date.parse(report.occurred_at) : null, via: remoteIsNewer && report.source === 'remote' ? 'remote' : 'app',
+    send: { sent, at: report ? Date.parse(report.occurred_at) : null, via: remoteIsNewer && OTHER_SOURCES.includes(report.source) ? report.source as SendState['via'] : 'app',
       status: delivery ?? orderStatus(order ?? null, report ?? null) } as SendState,
     remote: remoteIsNewer && report.source === 'remote' && report.event_id !== dismissedRemote
       ? { at: Date.parse(report.occurred_at), summary: `${report.target.target_c} °C` } : null,
