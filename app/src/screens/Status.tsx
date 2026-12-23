@@ -4,6 +4,7 @@ import { Btn, Estimate, Glass, LargeTitle, Pill, SectionLabel, StaleTag } from '
 import { ENERGY_UNC, SERIES, TODAY } from '../lib/data'
 import { ago, dU, dur, hm, num, T, TT, usd } from '../lib/format'
 import { useApp } from '../store'
+import { cloud } from '../lib/cloud'
 import { useHistory } from '../lib/useHistory'
 
 export default function Status() {
@@ -12,7 +13,8 @@ export default function Status() {
 
 function LiveStatus() {
   const s = useApp()
-  if (!s.hasReading) {
+  // Con la sonda basta para mostrar la pantalla: el sensor de la habitación puede faltar.
+  if (!s.hasReading && !Number.isFinite(s.live.outlet)) {
     const withoutSensors = s.snapshot?.device.sensors?.length === 0
     return (
       <div className="space-y-6 px-5">
@@ -44,7 +46,8 @@ function MeasuredStatus() {
       <LargeTitle title="Estado" sub={`Ahora en ${settings.room}`} right={
         <Pill tone={live.stale ? 'warn' : 'ok'} dot>{live.stale ? 'Datos antiguos' : `Actualizado ${ago(live.fresh)}`}</Pill>
       } />
-      {settings.notif.morning && <SleepQuestion />}
+      {/* La nube todavía no guarda la respuesta. */}
+      {settings.notif.morning && !cloud && <SleepQuestion />}
       <Glass className="p-5">
         <span className="label">Habitación</span>
         <div className="tnum mt-2 text-[64px] font-light leading-none tracking-tight text-warm">{T(live.room, u)}</div>

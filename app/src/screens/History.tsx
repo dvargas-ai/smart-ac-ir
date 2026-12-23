@@ -23,7 +23,7 @@ function LiveHistory() {
     t: Date.parse(item.from), room: item.room_c ?? NaN, outlet: item.supply_c ?? NaN,
     target: item.target_c, on: item.compressor_duty_pct === null ? NaN : item.compressor_duty_pct / 100,
   }))
-  const chart = points.some(point => Number.isFinite(point.room))
+  const chart = points.some(point => Number.isFinite(point.room) || Number.isFinite(point.outlet))
   const exportCsv = async () => {
     if (!cloud) {
       window.location.href = apiPath + '/telemetry.csv'

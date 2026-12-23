@@ -8,6 +8,7 @@
 #include <string.h>
 #include "lan.h"
 #include "cloud.h"
+#include "sensors.h"
 
 namespace {
 constexpr uint16_t kTransmitPin = 23;
@@ -192,6 +193,7 @@ void setup() {
   state.off();
   receiver.enableIRIn();
   beginLan(state, sendState);
+  beginSensors();
 
   Serial.println("Brisa IR TX listo (GPIO23 / GPIO27)");
   printHelp();
@@ -201,6 +203,7 @@ void loop() {
   handleLan();
   printReceived();
   handleCloud();
+  handleSensors();
 
   // Acepta fin de línea CR o LF. Un comando demasiado largo se descarta entero.
   while (Serial.available()) {

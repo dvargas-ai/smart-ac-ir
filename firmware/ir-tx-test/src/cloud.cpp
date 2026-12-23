@@ -17,6 +17,7 @@ String jwt, refreshToken;
 uint32_t refreshAt = 0;
 QueueHandle_t inbound, outbound;
 SemaphoreHandle_t telemetryLock;
+bool telemetryReady = false;  // Hay una muestra nueva; se comparte entre hilos con operaciones atómicas.
 JsonDocument config;
 long revision = 0;  // Se consulta desde el hilo de IR y se publica con una operación atómica.
 long lastScheduleMinute = -1;
@@ -133,6 +134,7 @@ void uploadTelemetry() {
   String reply;
   const int status = samples.size() == 0 ? 204 :
     post("/rest/v1/rpc/brisa_telemetry", "{\"p_samples\":" + serialize(samples) + "}", reply, true);
+  Serial.printf("BRISA_CLOUD lecturas=%u http=%d\n", samples.size(), status);
   if (status == 200 || status == 204) LittleFS.remove("/telemetry-send");
 }
 
@@ -170,10 +172,11 @@ void network(void*) {
           status = post("/rest/v1/rpc/brisa_poll", serialize(args.as<JsonVariantConst>()), reply, true);
         }
         success = status == 200;
-        if (success && reply.length() <= 16000 && push(inbound, reply) && heartbeat) {
-          lastHeartbeat = millis();
+        if (success && reply.length() <= 16000 && push(inbound, reply) && heartbeat) lastHeartbeat = millis();
+        // Se sube apenas hay una muestra: una lectura se considera antigua a los 90 s.
+        // El pulso reintenta los lotes que hayan fallado.
+        if (success && (__atomic_exchange_n(&telemetryReady, false, __ATOMIC_ACQ_REL) || heartbeat))
           uploadTelemetry();
-        }
       } else {
         success = ready;
       }
@@ -378,7 +381,7 @@ void cloudReport(const String& snapshot, const char* overrideSource) {
   push(outbound, serialize(args.as<JsonVariantConst>()));
 }
 
-// Se llama desde la futura lectura de sensores con los campos room_c, room_rh_pct y supply_c.
+// Se llama desde sensors.cpp con los campos room_c, room_rh_pct y supply_c.
 bool bufferCloudTelemetry(JsonObjectConst sample) {
   if (!telemetryLock || !hasClock() || sample.isNull()) return false;
   JsonDocument entry;
@@ -400,6 +403,7 @@ bool bufferCloudTelemetry(JsonObjectConst sample) {
     file.close();
   }
   xSemaphoreGive(telemetryLock);
+  if (saved) __atomic_store_n(&telemetryReady, true, __ATOMIC_RELEASE);
   return saved;
 }
 
