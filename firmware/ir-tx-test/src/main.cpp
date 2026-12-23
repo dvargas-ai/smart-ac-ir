@@ -87,8 +87,12 @@ void sendState(bool turbo = false, bool sleep = false, bool wasComfortActive = f
   // en esa pausa para que pueda registrar también la segunda.
   uint8_t quietFrame[kTcl112AcStateLength];
   memcpy(quietFrame, kQuietOff, sizeof(quietFrame));
-  // Este mando TCL usa bits adicionales distintos del campo Turbo de la biblioteca.
-  if (turbo || sleep || wasComfortActive) quietFrame[6] = turbo ? 0xC0 : 0x20;
+  // Este mando TCL usa bits adicionales distintos del campo Turbo de la biblioteca:
+  // byte 6 = C0 activa Turbo y 20 lo quita. Se manda siempre uno de los dos para que
+  // la orden de la app mande aunque alguien haya activado Turbo con el control físico
+  // y el receptor no lo haya visto. Probado con el aire el 2026-12-23.
+  (void)wasComfortActive;
+  quietFrame[6] = turbo ? 0xC0 : 0x20;
   // El mando acompaña el estado principal con estas marcas de oscilación.
   if (state.getSwingVertical() == kTcl112AcSwingVOn) quietFrame[7] |= 0x08;
   if (state.getSwingHorizontal()) quietFrame[7] |= 0x90;
