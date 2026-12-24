@@ -24,7 +24,8 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 | **Hablarle al aire desde el ESP32** | La trama emitida, recibida en lazo por el propio receptor, coincide byte a byte. El aire obedece desde la app: encendido, apagado, temperatura y Eco (las demás funciones se están probando). | [ir-tx-test](firmware/ir-tx-test/README.md) |
 | **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
 | **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
-| **Pruebas** | App 19/19 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
+| **Medir si el aire enfría** | Una sonda DS18B20 en la salida del aire manda su lectura a la nube cada minuto. Primera prueba real: al encenderlo desde la app, la salida bajó de **27,4 °C a 9,0 °C** en unos 5 minutos. | [bitácora](docs/bitacora/2026-12-24.md) |
+| **Pruebas** | App 28/28 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
 
 ## El prototipo
 
@@ -61,7 +62,7 @@ flowchart LR
 **Tres estados, porque el infrarrojo va en un solo sentido** (el aire nunca confirma nada):
 - **Pedido:** lo que elegiste en la app.
 - **Enviado:** lo último que transmitió el ESP32, o lo que capturó del control físico.
-- **Medido:** lo que dicen los sensores (llegan en la Fase 2).
+- **Medido:** lo que dicen los sensores. La temperatura de salida del aire ya se mide; la del cuarto llega con el sensor SHT31.
 
 Más detalle en el [modelo de estado](docs/arquitectura/modelo-de-estado.md).
 
@@ -73,7 +74,7 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 - [x] **Fase 1: validación IR con hardware real.** Lectura del control, emisión desde el ESP32 y el aire obedeciendo.
 - [x] **App, backend y simulador.** PWA "Brisa", FastAPI y un simulador térmico RC con una semana de [datos sintéticos](data-science/data/synthetic/README.md).
 - [x] **Control desde cualquier lugar.** Supabase + Cloudflare Pages, sin depender de la laptop.
-- [ ] **Fase 2: sensores.** Temperatura y humedad del cuarto (SHT31/AHT20) y temperatura del aire de salida (sonda DS18B20). Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
+- [ ] **Fase 2: sensores (en curso).** ✅ Temperatura del aire de salida (sonda DS18B20). ⏳ Temperatura y humedad del cuarto (SHT31). Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
 - [ ] **Fase 3: datos y ML.** Sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
 - [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D.
 
