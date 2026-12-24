@@ -6,6 +6,7 @@ import { ago, dU, dur, hm, num, T, TT, usd } from '../lib/format'
 import { useApp } from '../store'
 import { cloud } from '../lib/cloud'
 import { useHistory } from '../lib/useHistory'
+import { useOutdoor } from '../lib/weather'
 
 export default function Status() {
   return useApp().preview ? <PreviewStatus /> : <LiveStatus />
@@ -37,6 +38,10 @@ function LiveStatus() {
 function MeasuredStatus() {
   const { live, settings, snapshot, demo } = useApp()
   const { data, error } = useHistory('day')
+  const weather = useOutdoor()
+  // El simulador trae su propia temperatura exterior; con el equipo real se usa la del clima.
+  const simulated = snapshot?.device.adapter === 'simulated'
+  const outdoor = simulated ? live.outdoor : weather
   const summary = data?.summary
   const compressor = snapshot?.measured?.estimated_compressor
   const label = live.stale || compressor === 'unknown' ? 'Sin estimación vigente' : compressor === 'active' ? 'En marcha' : 'En reposo'
@@ -54,7 +59,7 @@ function MeasuredStatus() {
         <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4">
           <Metric icon="drop" label="Humedad" value={Number.isFinite(live.hum) ? `${Math.round(live.hum)} %` : '—'} sub="Humedad relativa" tone="text-fg" />
           <Metric icon="wind" label="Salida aire" value={T(live.outlet, u)} sub="Temperatura" tone="text-cold" />
-          <Metric icon="sun" label="Exterior" value={T(live.outdoor, u)} sub={snapshot?.device.adapter === 'simulated' ? 'Simulado' : 'Temperatura'} tone="text-fg" />
+          <Metric icon="sun" label="Exterior" value={T(outdoor, u)} sub={simulated ? 'Simulado' : 'Clima: Open-Meteo'} tone="text-fg" />
         </div>
       </Glass>
       <Glass className="p-5">

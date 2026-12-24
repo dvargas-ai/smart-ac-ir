@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: mode === 'cloud' ? '/smart-ac-ir/' : '/',
     build: { outDir: mode === 'cloud' ? 'dist-cloud' : 'dist' },
-    define: Object.fromEntries(['VITE_DATA_SOURCE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
+    define: Object.fromEntries(['VITE_DATA_SOURCE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_WEATHER_LAT', 'VITE_WEATHER_LON']
       .map(key => [`import.meta.env.${key}`, JSON.stringify(
         key === 'VITE_DATA_SOURCE' && cloudBuild ? 'supabase' : clientEnv[key] ?? (key === 'VITE_DATA_SOURCE' ? 'local' : ''),
       )])),

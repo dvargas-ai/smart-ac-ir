@@ -141,3 +141,7 @@ La misma compilación de nube con base `/` se puede subir a Cloudflare Pages Fre
 El firmware de esta revisión mantiene activos los límites de temperatura y tiempo encendido. En Horarios se ajustan sus valores. El botón «Apagar en» es una cuenta aparte que se inicia en el ESP32 al recibir la orden y se ejecuta por infrarrojo. La cuenta está en memoria y se pierde si la placa se reinicia.
 
 La PWA vuelve a consultar el estado al pasar al primer plano. Si ya tuvo conexión, un fallo aislado de Supabase no cambia el estado a desconectado. Cuando el equipo se consultó recientemente, un pedido reutiliza esa selección y evita una consulta previa. Los cambios sucesivos de control se agrupan durante 150 ms en modo nube. La consulta del ESP32 permanece en dos segundos.
+
+### Temperatura exterior
+
+Estado muestra la temperatura de la calle según Open-Meteo. Define `VITE_WEATHER_LAT` y `VITE_WEATHER_LON` en el `.env` del proyecto con un solo decimal y vuelve a compilar. Quedan visibles en la app publicada, así que usa la zona y no tu dirección. Vacías, no se consulta nada. Ver [ADR 0009](../docs/decisiones/0009-temperatura-exterior-open-meteo.md).

@@ -25,7 +25,7 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 | **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
 | **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
 | **Medir si el aire enfría** | Una sonda DS18B20 en la salida del aire manda su lectura a la nube cada minuto. Primera prueba real: al encenderlo desde la app, la salida bajó de **27,4 °C a 9,0 °C** en unos 5 minutos. | [bitácora](docs/bitacora/2026-12-24.md) |
-| **Pruebas** | App 28/28 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
+| **Pruebas** | App 31/31 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
 
 ## El prototipo
 
