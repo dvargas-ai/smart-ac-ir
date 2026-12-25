@@ -18,7 +18,8 @@ String lastCommand;
 const char* source = "device";
 unsigned long sequence = 0;
 int64_t onSince = -1;
-int64_t timerDeadline = 0;
+int64_t timerDeadline = 0;  // En segundos desde el arranque.
+int64_t timerEpoch = 0;     // La misma hora en el reloj real, para recuperarla tras un corte.
 uint32_t maxMinutes = 480;
 uint8_t minTemperature = 18;
 bool started = false;
@@ -27,6 +28,67 @@ bool turboActive = false;
 bool sleepActive = false;
 
 int64_t uptime() { return esp_timer_get_time() / 1000000; }
+
+bool clockReady() { return time(nullptr) > 1700000000; }
+
+void setTimer(int64_t seconds) {
+  timerDeadline = seconds > 0 ? uptime() + seconds : 0;
+  timerEpoch = seconds > 0 && clockReady() ? time(nullptr) + seconds : 0;
+}
+
+// Tras un corte de luz el aire vuelve solo al estado que tenía. El ESP32 hace lo mismo
+// con el último estado enviado o captado; así coinciden sin emitir nada al arrancar.
+struct SavedState {
+  int64_t timerEpoch;
+  uint8_t raw[kTcl112AcStateLength];
+  uint8_t turbo;
+  uint8_t sleep;
+};
+
+void saveState() {
+  SavedState next = {}, stored = {};
+  next.timerEpoch = timerEpoch;
+  memcpy(next.raw, ac->getRaw(), sizeof(next.raw));
+  next.turbo = turboActive;
+  next.sleep = sleepActive;
+  // Solo se escribe si cambió, para no gastar la memoria.
+  if (preferences.getBytesLength("ac-state") == sizeof(stored) &&
+      preferences.getBytes("ac-state", &stored, sizeof(stored)) == sizeof(stored) &&
+      memcmp(&next, &stored, sizeof(next)) == 0) return;
+  if (preferences.putBytes("ac-state", &next, sizeof(next)) != sizeof(next)) {
+    Serial.println("BRISA_ESTADO ERROR_NVS");
+  }
+}
+
+void restoreState() {
+  SavedState stored = {};
+  if (preferences.getBytesLength("ac-state") != sizeof(stored) ||
+      preferences.getBytes("ac-state", &stored, sizeof(stored)) != sizeof(stored) ||
+      stored.raw[3] != 0x01 || !IRTcl112Ac::validChecksum(stored.raw)) {
+    Serial.println("BRISA_ESTADO sin estado guardado");
+    return;
+  }
+  ac->setRaw(stored.raw);
+  const bool powered = ac->getPower();
+  turboActive = powered && stored.turbo;
+  sleepActive = powered && stored.sleep;
+  // El límite de horas empieza de nuevo: durante el corte el aire estuvo apagado.
+  onSince = powered ? uptime() : -1;
+  timerEpoch = powered ? stored.timerEpoch : 0;
+  Serial.printf("BRISA_ESTADO recuperado encendido=%s temporizador=%s\n",
+                powered ? "si" : "no", timerEpoch ? "si" : "no");
+}
+
+// El temporizador se retoma cuando hay hora. Si venció durante el corte, apaga enseguida.
+void syncTimer() {
+  if (!clockReady()) return;
+  if (timerEpoch && !timerDeadline) {
+    timerDeadline = max<int64_t>(1, uptime() + timerEpoch - time(nullptr));
+  } else if (timerDeadline && !timerEpoch) {
+    timerEpoch = time(nullptr) + timerDeadline - uptime();
+    saveState();
+  }
+}
 
 String bootId() {
   char value[37];
@@ -127,6 +189,7 @@ void sendTarget(const char* from, const String& command = "", bool wasComfortAct
   source = from;
   lastCommand = command;
   ++sequence;
+  saveState();
   cloudReport(currentReport());
 }
 
@@ -151,10 +214,10 @@ void setTarget(bool powered, const String& mode, const String& fan, long target,
   const int64_t now = uptime();
   if (!powered) {
     onSince = -1;
-    timerDeadline = 0;
+    setTimer(0);
   } else {
     if (onSince < 0) onSince = now;
-    if (timer >= 0) timerDeadline = timer > 0 ? now + timer * 60 : 0;
+    if (timer >= 0) setTimer(timer * 60);
   }
   sendTarget(origin, command, wasComfortActive);
 }
@@ -242,10 +305,11 @@ void observeCloudRemote(const uint8_t* raw) {
   sleepActive = false;
   if (!ac->getPower()) {
     onSince = -1;
-    timerDeadline = 0;
+    setTimer(0);
   } else if (onSince < 0) {
     onSince = uptime();
   }
+  saveState();
   cloudReport(currentReport(), "remote");
 }
 
@@ -254,6 +318,7 @@ void beginLan(IRTcl112Ac& state, void (*send)(bool turbo, bool sleep, bool wasCo
   emitIr = send;
   session = bootId();
   preferences.begin("brisa-lan");
+  restoreState();
   beginCloud();
   const String ssid = preferences.getString("ssid", "");
   accessKey = preferences.getString("key", "");
@@ -304,13 +369,14 @@ void handleLan() {
   wasConnected = connected;
   if (connected && started) server.handleClient();
 
+  syncTimer();
   if (onSince < 0 || !ac->getPower()) return;
   const int64_t now = uptime();
   const bool timeLimit = now >= onSince + maxMinutes * 60;
   if (timeLimit || (timerDeadline && now >= timerDeadline)) {
     ac->off();
     onSince = -1;
-    timerDeadline = 0;
+    setTimer(0);
     const bool wasComfortActive = turboActive || sleepActive;
     turboActive = false;
     sleepActive = false;
