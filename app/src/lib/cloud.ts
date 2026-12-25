@@ -29,6 +29,13 @@ export function cloudDevice(d: Device): DeviceInfo {
   }
 }
 
+/** Misma regla que el backend local: 4 °C o más de diferencia es en marcha; 2 °C o menos, en reposo. */
+export function estimateCompressor(room: number | null, supply: number | null): 'idle' | 'active' | 'unknown' {
+  if (room == null || supply == null) return 'unknown'
+  const delta = room - supply
+  return delta >= 4 ? 'active' : delta <= 2 ? 'idle' : 'unknown'
+}
+
 function revision(d: Device): Revision {
   return { desired_revision: d.config_revision, applied_revision: d.applied_revision,
     sync_status: d.config_revision === d.applied_revision ? 'applied' : 'pending', timezone: 'America/Guayaquil' }
@@ -84,7 +91,7 @@ export async function cloudRequest<T>(path: string, method: string, body: unknow
         desired,
         sent: report,
         measured: sample ? { ...sample, sampled_at: sample.ts, received_at: sample.ts,
-          stale: Date.now() - Date.parse(sample.ts) > 120_000, estimated_compressor: 'unknown' } : null,
+          stale: Date.now() - Date.parse(sample.ts) > 120_000, estimated_compressor: estimateCompressor(sample.room_c, sample.supply_c) } : null,
       } satisfies Snapshot
     }
     if (route === '/commands' && method === 'POST') {

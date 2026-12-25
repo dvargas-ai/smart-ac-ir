@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cloud, cloudRequest } from './cloud'
+import { cloud, cloudRequest, estimateCompressor } from './cloud'
 import type { Order, Snapshot } from './api'
 
 const target = { power: true, target_c: 24, mode: 'cool', fan: 'auto', extras: {} }
@@ -24,6 +24,16 @@ function mockClient(lastSeen = now) {
   }
   return { client: client as unknown as NonNullable<typeof cloud>, commands, devices: tables.devices }
 }
+
+it('estima el compresor con la diferencia entre el cuarto y la salida', () => {
+  expect(estimateCompressor(26.5, 17.3)).toBe('active')
+  expect(estimateCompressor(26, 22)).toBe('active')
+  expect(estimateCompressor(26, 23)).toBe('unknown')
+  expect(estimateCompressor(26, 24)).toBe('idle')
+  expect(estimateCompressor(26, 27.5)).toBe('idle')
+  expect(estimateCompressor(null, 17.3)).toBe('unknown')
+  expect(estimateCompressor(26, null)).toBe('unknown')
+})
 
 describe('adaptador Supabase', () => {
   afterEach(() => vi.restoreAllMocks())
