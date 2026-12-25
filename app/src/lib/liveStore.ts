@@ -4,6 +4,7 @@ import {
   type EstimateRange, type LimitRecord, type Order, type PreferenceRecord, type ScheduleIndex, type Snapshot,
 } from './api'
 import { LIMIT_OFF_MIN, LIMIT_OFF_MINUTES } from './limits'
+import { readDismissedRemote, saveDismissedRemote } from './notice'
 import type { Ac, Limits, Rule, SendState, Settings, Toast } from '../store'
 
 // Quién cambió el aire después del último pedido de la app (ver la tabla events en Supabase).
@@ -26,7 +27,7 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
   const [prefs, setPrefs] = useState<Partial<Settings>>({})
   const [sleepAnswer, setSleepLocal] = useState<Sleep>(null)
   const [estimate, setEstimate] = useState<EstimateRange | null>(null)
-  const [dismissedRemote, setDismissedRemote] = useState<string | null>(null)
+  const [dismissedRemote, setDismissedRemote] = useState(readDismissedRemote)
   const busyConfig = useRef(false)
   const prefsTimer = useRef<number | undefined>(undefined)
   const prefsRef = useRef<Partial<Settings>>({})
@@ -229,7 +230,11 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
       status: delivery ?? orderStatus(order ?? null, report ?? null) } as SendState,
     remote: remoteIsNewer && report.source === 'remote' && report.event_id !== dismissedRemote
       ? { at: Date.parse(report.occurred_at), summary: `${report.target.target_c} °C` } : null,
-    setRemote: (_: null) => setDismissedRemote(report?.event_id ?? null),
+    setRemote: (_: null) => {
+      if (!report) return
+      setDismissedRemote(report.event_id)
+      saveDismissedRemote(report.event_id)
+    },
     simulateRemote, rules, setRules, limits, setLimits, prefs, savePreferences, sleepAnswer, setSleepAnswer,
     live: { room: measured?.room_c ?? NaN, hum: measured?.room_rh_pct ?? NaN,
       outlet: measured?.supply_c ?? NaN, outdoor: measured?.outdoor_c ?? NaN,

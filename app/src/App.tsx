@@ -151,7 +151,7 @@ function TabBar() {
       {idx >= 0 && <LiquidIndicator index={idx} count={TABS.length} animate={animate} navigation />}
       {TABS.map((t) => {
         const active = s.tab === t.id
-        const badge = t.id === 'status' && !s.dismissed.includes('slow') && !s.demo.emptyHistory
+        const badge = s.preview && t.id === 'status' && !s.dismissed.includes('slow') && !s.demo.emptyHistory
         const offBadge = t.id === 'device' && s.demo.offline
         return (
           <button
