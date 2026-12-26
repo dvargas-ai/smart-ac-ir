@@ -1,5 +1,6 @@
 #include "lan.h"
 #include "cloud.h"
+#include "off_check.h"
 
 #include <Preferences.h>
 #include <WebServer.h>
@@ -26,6 +27,9 @@ bool started = false;
 bool wasConnected = false;
 bool turboActive = false;
 bool sleepActive = false;
+OffCheck offCheck;
+int64_t repeatAt = 0;  // Una orden automática se repite una vez, sin nadie mirando.
+constexpr int64_t kRepeatAfterS = 5;
 
 int64_t uptime() { return esp_timer_get_time() / 1000000; }
 
@@ -188,6 +192,10 @@ void sendTarget(const char* from, const String& command = "", bool wasComfortAct
   emitIr(turboActive, sleepActive, wasComfortActive);
   source = from;
   lastCommand = command;
+  // La trama lleva el estado completo: repetirla no cambia nada si ya llegó.
+  repeatAt = strcmp(from, "app") == 0 ? 0 : uptime() + kRepeatAfterS;
+  if (ac->getPower()) offCheck.stop();
+  else offCheck.start();
   ++sequence;
   saveState();
   cloudReport(currentReport());
@@ -303,6 +311,9 @@ void observeCloudRemote(const uint8_t* raw) {
   ac->setRaw(raw);
   turboActive = raw[6] & 0x40;
   sleepActive = false;
+  // Manda quien usó el control: no se repite ni se vigila una orden anterior.
+  repeatAt = 0;
+  offCheck.stop();
   if (!ac->getPower()) {
     onSince = -1;
     setTimer(0);
@@ -311,6 +322,12 @@ void observeCloudRemote(const uint8_t* raw) {
   }
   saveState();
   cloudReport(currentReport(), "remote");
+}
+
+void checkPowerOff(float supply) {
+  if (!offCheck.add(supply) || ac->getPower()) return;
+  Serial.printf("BRISA_APAGADO la salida se enfria (%.1f C): se repite\n", supply);
+  emitIr(false, false, false);
 }
 
 void beginLan(IRTcl112Ac& state, void (*send)(bool turbo, bool sleep, bool wasComfortActive)) {
@@ -370,6 +387,10 @@ void handleLan() {
   if (connected && started) server.handleClient();
 
   syncTimer();
+  if (repeatAt && uptime() >= repeatAt) {
+    repeatAt = 0;
+    emitIr(turboActive, sleepActive, false);
+  }
   if (onSince < 0 || !ac->getPower()) return;
   const int64_t now = uptime();
   const bool timeLimit = now >= onSince + maxMinutes * 60;

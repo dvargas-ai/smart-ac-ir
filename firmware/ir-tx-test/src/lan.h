@@ -7,3 +7,4 @@ void beginLan(IRTcl112Ac& state, void (*send)(bool turbo, bool sleep, bool wasCo
 void handleLan();
 void printLanAddress();
 void provisionLan(const String& fields);
+void checkPowerOff(float supply);  // Un promedio por minuto de la salida de aire.

@@ -1,5 +1,6 @@
 /* NO PROBADO CON HARDWARE. El control local sigue en el hilo principal. */
 #include "cloud.h"
+#include "missed_schedule.h"
 
 #include <HTTPClient.h>
 #include <LittleFS.h>
@@ -21,6 +22,7 @@ bool telemetryReady = false;  // Hay una muestra nueva; se comparte entre hilos 
 JsonDocument config;
 long revision = 0;  // Se consulta desde el hilo de IR y se publica con una operación atómica.
 long lastScheduleMinute = -1;
+bool remoteUsed = false;  // Si se usó el control tras arrancar, no se recupera un horario perdido.
 String lastCommand;
 
 String serialize(JsonVariantConst value) {
@@ -121,9 +123,11 @@ void uploadTelemetry() {
   if (!telemetryLock) return;
   xSemaphoreTake(telemetryLock, portMAX_DELAY);
   if (!LittleFS.exists("/telemetry-send")) LittleFS.rename("/telemetry-live", "/telemetry-send");
-  xSemaphoreGive(telemetryLock);
   File file = LittleFS.open("/telemetry-send", "r");
-  if (!file) return;
+  if (!file) {
+    xSemaphoreGive(telemetryLock);
+    return;
+  }
   JsonDocument batch;
   auto samples = batch.to<JsonArray>();
   while (file.available()) {
@@ -131,11 +135,16 @@ void uploadTelemetry() {
     if (!deserializeJson(sample, file.readStringUntil('\n'))) samples.add(sample.as<JsonObjectConst>());
   }
   file.close();
+  xSemaphoreGive(telemetryLock);
   String reply;
   const int status = samples.size() == 0 ? 204 :
     post("/rest/v1/rpc/brisa_telemetry", "{\"p_samples\":" + serialize(samples) + "}", reply, true);
   Serial.printf("BRISA_CLOUD lecturas=%u http=%d\n", samples.size(), status);
-  if (status == 200 || status == 204) LittleFS.remove("/telemetry-send");
+  if (status == 200 || status == 204) {
+    xSemaphoreTake(telemetryLock, portMAX_DELAY);
+    LittleFS.remove("/telemetry-send");
+    xSemaphoreGive(telemetryLock);
+  }
 }
 
 void network(void*) {
@@ -204,26 +213,46 @@ void applyConfig(JsonObjectConst value) {
   __atomic_store_n(&revision, next, __ATOMIC_RELAXED);
 }
 
-void runSchedules() {
-  if (!hasClock()) return;
-  const time_t now = time(nullptr);
-  const long minute = now / 60;
-  if (lastScheduleMinute == minute) return;
-  lastScheduleMinute = minute;
-  if (minute <= nvs.getLong("last-schedule", -1)) return;
+JsonObjectConst scheduleAt(long minute) {
+  const time_t at = static_cast<time_t>(minute) * 60;
   struct tm local;
-  localtime_r(&now, &local);
+  localtime_r(&at, &local);
   char hm[6];
   strftime(hm, sizeof(hm), "%H:%M", &local);
   for (JsonObjectConst rule : config["schedules"].as<JsonArrayConst>()) {
-    const String at = rule["local_time"] | "";
-    if (!at.startsWith(hm)) continue;
+    const String time = rule["local_time"] | "";
+    if (!time.startsWith(hm)) continue;
     for (int day : rule["days"].as<JsonArrayConst>()) {
-      if (day != (local.tm_wday ? local.tm_wday : 7)) continue;
-      if (nvs.putLong("last-schedule", minute)) applyCloudTarget(rule["target"], -1, "schedule", "");
-      return;
+      if (day == (local.tm_wday ? local.tm_wday : 7)) return rule;
     }
   }
+  return JsonObjectConst();
+}
+
+void runSchedules() {
+  if (!hasClock()) return;
+  const long minute = time(nullptr) / 60;
+  if (lastScheduleMinute == minute) return;
+  lastScheduleMinute = minute;
+  const long last = nvs.getLong("last-schedule", -1);
+  const long alive = nvs.getLong("last-alive", -1);
+  nvs.putLong("last-alive", minute);
+  if (minute <= last) return;
+  long due = minute;
+  JsonObjectConst rule = scheduleAt(due);
+  if (rule.isNull() && !remoteUsed) {
+    due = missedMinute(minute, alive, last, [](long at) {
+      const JsonObjectConst missed = scheduleAt(at);
+      return missed.isNull() ? -1 : (missed["target"]["power"] | false) ? 1 : 0;
+    });
+    if (due >= 0) {
+      rule = scheduleAt(due);
+      Serial.printf("BRISA_HORARIO recuperado con %ld min de retraso\n", minute - due);
+    }
+  }
+  remoteUsed = false;
+  if (rule.isNull()) return;
+  if (nvs.putLong("last-schedule", due)) applyCloudTarget(rule["target"], -1, "schedule", "");
 }
 
 void failCommand(const String& id, const char* reason) {
@@ -264,7 +293,8 @@ void beginCloud() {
   if (!telemetryLock) Serial.println("BRISA_CLOUD ERROR: respaldo LittleFS no disponible");
   inbound = xQueueCreate(1, sizeof(String*));
   outbound = xQueueCreate(16, sizeof(String*));
-  if (inbound && outbound) xTaskCreate(network, "brisa-https", 12288, nullptr, 1, nullptr);
+  // En el núcleo 0: el receptor infrarrojo y los sensores trabajan en el 1.
+  if (inbound && outbound) xTaskCreatePinnedToCore(network, "brisa-https", 12288, nullptr, 1, nullptr, 0);
 }
 
 void provisionCloud(const String& json) {
@@ -321,6 +351,7 @@ void provisionCloud(const String& json) {
   nvs.remove("config");
   nvs.remove("last-command");
   nvs.remove("last-schedule");
+  nvs.remove("last-alive");
   Serial.println("BRISA_CLOUD GUARDADO");
   Serial.flush();
   ESP.restart();
@@ -364,6 +395,7 @@ void handleCloud() {
 }
 
 void cloudReport(const String& snapshot, const char* overrideSource) {
+  if (overrideSource) remoteUsed = true;
   if (!cloudEnabled() || !outbound || !hasClock()) return;
   JsonDocument reading, args;
   if (deserializeJson(reading, snapshot)) return;

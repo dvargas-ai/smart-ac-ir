@@ -8,6 +8,7 @@
 #include <OneWire.h>
 #include <Wire.h>
 #include "cloud.h"
+#include "lan.h"
 
 namespace {
 constexpr uint8_t kProbePin = 4;
@@ -129,6 +130,7 @@ void handleSensors() {
   if (now - savedAt >= kSaveEveryMs) {
     savedAt = now;
     save();
+    if (supply.count) checkPowerOff(supply.value());
     supply = roomTemperature = roomHumidity = Average();
   }
 }

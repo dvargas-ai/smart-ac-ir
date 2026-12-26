@@ -2,10 +2,10 @@
 #include <Arduino.h>
 #include <IRac.h>
 #include <IRrecv.h>
-#include <IRsend.h>
 #include <IRutils.h>
 #include <ir_Tcl.h>
 #include <string.h>
+#include "ir_out.h"
 #include "lan.h"
 #include "cloud.h"
 #include "sensors.h"
@@ -27,7 +27,6 @@ constexpr uint8_t kCaptured24[kTcl112AcStateLength] = {
     0x07, 0x02, 0x00, 0x00, 0x00, 0x80, 0xC5};
 
 IRTcl112Ac state(kTransmitPin);
-IRsend transmitter(kTransmitPin);
 IRrecv receiver(kReceivePin, kReceiveBuffer, kReceiveTimeoutMs, true);
 decode_results received;
 
@@ -69,13 +68,11 @@ void printReceived(const uint8_t* expected = nullptr) {
 // promedio del LED y estos pulsos no forman un comando TCL112AC.
 void testLed() {
   receiver.disableIRIn();
-  transmitter.enableIROut(38);
   Serial.println("Prueba LED: 5 grupos de pulsos");
   for (uint8_t group = 0; group < 5; group++) {
-    for (uint8_t pulse = 0; pulse < 6; pulse++) {
-      transmitter.mark(5000);
-      transmitter.space(15000);
-    }
+    rmt_item32_t pulses[6];
+    for (rmt_item32_t& pulse : pulses) pulse = irPulse(5000, 15000);
+    rmt_write_items(kIrChannel, pulses, 6, true);
     delay(650);
   }
   receiver.enableIRIn();
@@ -99,7 +96,7 @@ void sendState(bool turbo = false, bool sleep = false, bool wasComfortActive = f
   if (state.getSwingHorizontal()) quietFrame[7] |= 0x90;
   quietFrame[kTcl112AcStateLength - 1] = IRTcl112Ac::calcChecksum(quietFrame);
   Serial.println("TX Quiet: Off");
-  transmitter.sendTcl112Ac(quietFrame, sizeof(quietFrame));
+  sendTclFrame(quietFrame, sizeof(quietFrame));
   printReceived(quietFrame);
 
   // getRaw calcula el checksum después de ajustar el estado con la biblioteca.
@@ -112,7 +109,7 @@ void sendState(bool turbo = false, bool sleep = false, bool wasComfortActive = f
     payload[kTcl112AcStateLength - 1] = IRTcl112Ac::calcChecksum(payload);
   }
   Serial.println("TX estado: " + state.toString());
-  transmitter.sendTcl112Ac(payload, kTcl112AcStateLength);
+  sendTclFrame(payload, sizeof(payload));
   printReceived(payload);
 }
 
@@ -187,8 +184,8 @@ void setup() {
   Serial.setRxBufferSize(8192);
   Serial.begin(kBaudRate);
 
-  // begin deja apagado el LED. El estado inicial se prepara sin enviarlo.
-  transmitter.begin();
+  // El LED queda apagado. El estado inicial se prepara sin enviarlo.
+  if (!beginIrOut(kTransmitPin)) Serial.println("ERROR: emisor IR no disponible");
   state.setRaw(kCaptured24);
   state.off();
   receiver.enableIRIn();
