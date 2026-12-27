@@ -1,6 +1,6 @@
 # Brisa · Aire acondicionado inteligente sin abrir el aire
 
-![Fase](https://img.shields.io/badge/fase-1%20✅%20·%20nube%20✅%20·%202%20sensores%20⏳-blue)
+![Fase](https://img.shields.io/badge/fase-1%20✅%20·%20nube%20✅%20·%202%20sensores%20✅-blue)
 ![ESP32](https://img.shields.io/badge/hardware-ESP32-black)
 ![App](https://img.shields.io/badge/app-React%20%2B%20TypeScript%20PWA-61DAFB)
 ![Nube](https://img.shields.io/badge/nube-Supabase%20%2B%20Cloudflare%20Pages-3ECF8E)
@@ -31,18 +31,6 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 
 <table>
   <tr>
-    <th width="50%">Fase 2: el circuito completo</th>
-    <th width="50%">Fase 2: la sonda en la salida del aire</th>
-  </tr>
-  <tr>
-    <td><img src="docs/guias/fotos/prototipo-fase2-2026-12-26.jpg" width="500" alt="ESP32 y protoboard con el emisor y el receptor infrarrojos, el sensor SHT31 y la bornera de la sonda"></td>
-    <td><img src="docs/guias/fotos/sonda-en-la-salida-2026-12-26.jpg" width="500" alt="Sonda metálica DS18B20 sujeta en la salida del aire acondicionado"></td>
-  </tr>
-  <tr>
-    <td>ESP32 a la derecha. En la protoboard: emisor y receptor IR arriba, la sonda en la bornera verde y el SHT31 (morado), que mide temperatura y humedad del cuarto.</td>
-    <td>DS18B20 sujeta por fuera, con la punta en el aire que sale. No se abrió el equipo.</td>
-  </tr>
-  <tr>
     <th width="50%">Fase 1: funcionando en casa</th>
     <th width="50%">Detalle del emisor IR</th>
   </tr>
@@ -53,6 +41,18 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
   <tr>
     <td>ESP32 + protoboard, alimentado por un cargador USB de 5 V.</td>
     <td>LED IR de 940 nm controlado por un transistor 2N2222A (470 Ω en la base, 47 Ω en el LED).</td>
+  </tr>
+  <tr>
+    <th width="50%">Fase 2: el circuito completo</th>
+    <th width="50%">Fase 2: la sonda en la salida del aire</th>
+  </tr>
+  <tr>
+    <td><img src="docs/guias/fotos/prototipo-fase2-2026-12-26.jpg" width="500" alt="ESP32 y protoboard con el emisor y el receptor infrarrojos, el sensor SHT31 y la bornera de la sonda"></td>
+    <td><img src="docs/guias/fotos/sonda-en-la-salida-2026-12-26.jpg" width="500" alt="Sonda metálica DS18B20 sujeta en la salida del aire acondicionado"></td>
+  </tr>
+  <tr>
+    <td>ESP32 a la derecha. En la protoboard: emisor y receptor IR arriba, la sonda en la bornera verde y el SHT31 (morado), que mide temperatura y humedad del cuarto.</td>
+    <td>DS18B20 sujeta por fuera, con la punta en el aire que sale. No se abrió el equipo.</td>
   </tr>
 </table>
 
@@ -90,8 +90,8 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 - [x] **Fase 1: validación IR con hardware real.** Lectura del control, emisión desde el ESP32 y el aire obedeciendo.
 - [x] **App, backend y simulador.** PWA "Brisa", FastAPI y un simulador térmico RC con una semana de [datos sintéticos](data-science/data/synthetic/README.md).
 - [x] **Control desde cualquier lugar.** Supabase + Cloudflare Pages, sin depender de la laptop.
-- [ ] **Fase 2: sensores (en curso).** ✅ Temperatura del aire de salida (sonda DS18B20). ✅ Temperatura y humedad del cuarto (SHT31). ⏳ Comparar las lecturas con un termómetro y dejar el montaje definitivo. Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
-- [ ] **Fase 3: datos y ML.** Sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
+- [x] **Fase 2: sensores.** Temperatura del aire de salida (sonda DS18B20) y temperatura y humedad del cuarto (SHT31), guardadas en la nube cada minuto. Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
+- [ ] **Fase 3: datos y ML (juntando datos reales).** Antes de entrenar, comparar los sensores con un termómetro. Después: sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
 - [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D. Los dos diseños están en curso; falta fabricarlos.
 
 ## Qué incluye el proyecto
