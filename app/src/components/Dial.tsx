@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import Icon from './Icon'
 import { toU, num, type Unit } from '../lib/format'
 
@@ -20,13 +20,14 @@ const arc = (a1: number, a2: number, r = R) => {
 }
 
 export default function Dial({
-  target,
+  target: committed,
   room,
   unit,
   power,
   disabled,
   minLimit,
   onChange,
+  onStep,
   modeLabel,
   inactiveReason,
   onLimit,
@@ -37,14 +38,21 @@ export default function Dial({
   power: boolean
   disabled?: boolean
   minLimit: number
+  /** Al soltar el anillo: valor definitivo, se envía una sola vez. */
   onChange: (v: number) => void
+  /** Botones + y − o teclado: pueden llegar varios toques seguidos. */
+  onStep: (v: number) => void
   modeLabel: string
   inactiveReason?: string
   onLimit?: () => void
 }) {
   const svg = useRef<SVGSVGElement>(null)
-  const dragging = useRef(false)
+  // Mientras se arrastra, la temperatura solo cambia en pantalla: cada orden hace pitar al aire.
+  // El ref guarda el valor vigente porque soltar puede ocurrir antes del siguiente render.
+  const dragging = useRef<number | null>(null)
+  const [preview, setPreview] = useState<number | null>(null)
   const live = power && !disabled && !inactiveReason
+  const target = live && preview !== null ? preview : committed
   const clamp = (v: number) => {
     if (v < minLimit) {
       onLimit?.()
@@ -63,10 +71,18 @@ export default function Dial({
     if (Math.abs(a) > 135) a = Math.sign(a) * 135
     const v = Math.round(MIN + ((a + 135) / SPAN) * (MAX - MIN))
     const c = clamp(v)
-    if (c !== target) {
+    if (c !== dragging.current) {
       navigator.vibrate?.(4)
-      onChange(c)
+      dragging.current = c
+      setPreview(c)
     }
+  }
+
+  const endDrag = (send: boolean) => {
+    const value = dragging.current
+    dragging.current = null
+    setPreview(null)
+    if (send && live && value !== null && value !== committed) onChange(value)
   }
 
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
@@ -75,15 +91,15 @@ export default function Dial({
     const s = 320 / r.width
     const d = Math.hypot((e.clientX - r.left) * s - C, (e.clientY - r.top) * s - C)
     if (d < 96) return // only the ring is draggable; center stays free for scrolling
-    dragging.current = true
+    dragging.current = committed
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     fromPointer(e)
   }
 
   const onKey = (e: KeyboardEvent) => {
     if (!live) return
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') onChange(clamp(target + 1))
-    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') onChange(clamp(target - 1))
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') onStep(clamp(target + 1))
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') onStep(clamp(target - 1))
   }
 
   const tA = ang(target)
@@ -132,9 +148,9 @@ export default function Dial({
         aria-valuetext={`${big} grados`}
         aria-disabled={!live}
         onPointerDown={onDown}
-        onPointerMove={(e) => dragging.current && fromPointer(e)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
+        onPointerMove={(e) => dragging.current !== null && fromPointer(e)}
+        onPointerUp={() => endDrag(true)}
+        onPointerCancel={() => endDrag(false)}
         onKeyDown={onKey}
       >
         <defs>
@@ -214,7 +230,7 @@ export default function Dial({
               type="button"
               aria-label="Bajar un grado"
               disabled={!live}
-              onClick={() => onChange(clamp(target - 1))}
+              onClick={() => onStep(clamp(target - 1))}
               className="glass pointer-events-auto col-start-1 row-start-1 flex h-14 w-14 items-center justify-center rounded-full text-fg transition active:scale-90 disabled:opacity-35"
             >
               <Icon name="minus" size={24} stroke={2} />
@@ -223,7 +239,7 @@ export default function Dial({
               type="button"
               aria-label="Subir un grado"
               disabled={!live || target >= MAX}
-              onClick={() => onChange(clamp(target + 1))}
+              onClick={() => onStep(clamp(target + 1))}
               className="glass pointer-events-auto col-start-3 row-start-1 flex h-14 w-14 items-center justify-center rounded-full text-fg transition active:scale-90 disabled:opacity-35"
             >
               <Icon name="plus" size={24} stroke={2} />

@@ -197,7 +197,7 @@ function useAppState() {
 
   /** User changed something: update intent immediately, send after a short pause. */
   const update = useCallback(
-    (patch: Partial<Ac>, opts: { now?: boolean; via?: SendState['via'] } = {}) => {
+    (patch: Partial<Ac>, opts: { now?: boolean; wait?: number; via?: SendState['via'] } = {}) => {
       if (demoRef.current.offline) return
       setAc((a) => {
         const n = { ...a, ...patch }
@@ -210,7 +210,7 @@ function useAppState() {
       if (opts.now) transmit(opts.via)
       else {
         setSend((s) => ({ ...s, status: 'pending' }))
-        debounce.current = window.setTimeout(() => transmit(opts.via), 850)
+        debounce.current = window.setTimeout(() => transmit(opts.via), opts.wait ?? 850)
       }
     },
     [transmit],

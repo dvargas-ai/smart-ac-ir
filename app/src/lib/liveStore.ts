@@ -21,6 +21,7 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
   const pending = useRef<Draft | null>(null)
   const token = useRef(0)
   const debounce = useRef<number | undefined>(undefined)
+  const flush = useRef<(() => void) | null>(null)
   const [delivery, setDelivery] = useState<SendState['status'] | null>(null)
   const [schedules, setSchedules] = useState<ScheduleIndex | null>(null)
   const [storedLimits, setStoredLimits] = useState<LimitRecord | null>(null)
@@ -100,6 +101,12 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
       .then(result => setEstimate(result.estimate)).catch(() => { if (!controller.signal.aborted) setEstimate(null) })
     return () => controller.abort()
   }, [enabled, offline, ac.power, ac.mode, ac.target, measured?.sampled_at, report?.event_id])
+  // Si se bloquea el teléfono o se sale de la app durante la espera, la orden sale ya.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flush.current?.() }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
   useEffect(() => () => {
     window.clearTimeout(debounce.current)
     window.clearTimeout(prefsTimer.current)
@@ -130,7 +137,7 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
     }
   }
 
-  function update(patch: Partial<Ac>, options: { now?: boolean } = {}) {
+  function update(patch: Partial<Ac>, options: { now?: boolean; wait?: number } = {}) {
     if (!canCommand) return
     const old = pending.current
     const next: Draft = { value: { ...(old?.value ?? ac), ...patch }, token: ++token.current, timer: old?.timer }
@@ -141,8 +148,16 @@ export function useLiveStore(enabled: boolean, clock: number, toast: (notice: Om
     setDraft(next)
     setDelivery('pending')
     window.clearTimeout(debounce.current)
-    if (options.now) void submit(next)
-    else debounce.current = window.setTimeout(() => void submit(next), cloudMode ? 150 : 300)
+    const send = () => {
+      window.clearTimeout(debounce.current)
+      flush.current = null
+      void submit(next)
+    }
+    if (options.now) send()
+    else {
+      flush.current = send
+      debounce.current = window.setTimeout(send, options.wait ?? (cloudMode ? 150 : 300))
+    }
   }
 
   async function mutateConfig(work: () => Promise<unknown>) {

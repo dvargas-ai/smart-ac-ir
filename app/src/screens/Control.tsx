@@ -173,7 +173,8 @@ export default function Control() {
             power={ac.power}
             disabled={off}
             minLimit={limits.minOn ? limits.min : 16}
-            onChange={(v) => update({ target: v })}
+            onChange={(v) => update({ target: v }, { now: true })}
+            onStep={(v) => update({ target: v }, { wait: 800 })}
             modeLabel={`${LABEL_MODE[ac.mode]} · ${quietFan ? 'Quiet' : ac.mute && ac.power ? 'Silencioso' : LABEL_FAN[ac.fan]}${ac.turbo ? ' · Turbo' : ac.eco ? ' · Eco' : ac.sleep ? ' · Sueño' : ''}`}
             inactiveReason={ac.mode === 'fan' ? 'Solo mueve aire; la temperatura no aplica' : undefined}
             onLimit={() => {
