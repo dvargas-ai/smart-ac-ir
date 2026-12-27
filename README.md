@@ -11,7 +11,7 @@
 
 Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL, 12.000 BTU, no inverter) en un aire inteligente. Lo hice con un **dispositivo externo** que le habla por **infrarrojo**, igual que su control remoto. No abrí el equipo ni toqué sus 220 V. Hoy lo controlo desde el celular **desde cualquier lugar**, con la laptop apagada.
 
-![La app Brisa: control, escenas, rutinas e historial](media/capturas/app-resumen.jpg)
+![La app Brisa: control, estado, escenas, rutinas e historial](media/capturas/app-resumen.jpg)
 <sub>Capturas de la app en el modo de demostración (`/?preview=1`), con datos de ejemplo. La app real se conecta al ESP32 a través de la nube.</sub>
 
 ---
@@ -25,13 +25,25 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
 | **Control desde cualquier lugar** | PWA estática en Cloudflare Pages, con Supabase (Auth, Postgres con RLS y Realtime). El ESP32 solo hace conexiones **salientes** por HTTPS: no se abre ningún puerto del router. Funciona con la laptop cerrada. | [ADR 0008](docs/decisiones/0008-brisa-supabase.md) · [nube](cloud/README.md) |
 | **Rutinas sin internet** | Los horarios y los límites de seguridad se guardan y ejecutan **en el ESP32**. | [modelo de estado](docs/arquitectura/modelo-de-estado.md) |
 | **Medir si el aire enfría** | Una sonda DS18B20 en la salida del aire manda su lectura a la nube cada minuto. Primera prueba real: al encenderlo desde la app, la salida bajó de **27,4 °C a 9,0 °C** en unos 5 minutos. | [bitácora](docs/bitacora/2026-12-24.md) |
-| **Pruebas** | App 31/31 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · aislamiento entre cuentas (RLS) 1/1 · los 3 firmwares compilan. | ver *Cómo probarlo* |
+| **Pruebas** | App 34/34 (Vitest) · backend 9/9 · simulador 15/15 (pytest) · base en la nube 3/3 (incluye el aislamiento entre cuentas, RLS) · los 3 firmwares compilan. | ver *Cómo probarlo* |
 
 ## El prototipo
 
 <table>
   <tr>
-    <th width="50%">Prototipo funcionando en casa</th>
+    <th width="50%">Fase 2: el circuito completo</th>
+    <th width="50%">Fase 2: la sonda en la salida del aire</th>
+  </tr>
+  <tr>
+    <td><img src="docs/guias/fotos/prototipo-fase2-2026-12-26.jpg" width="500" alt="ESP32 y protoboard con el emisor y el receptor infrarrojos, el sensor SHT31 y la bornera de la sonda"></td>
+    <td><img src="docs/guias/fotos/sonda-en-la-salida-2026-12-26.jpg" width="500" alt="Sonda metálica DS18B20 sujeta en la salida del aire acondicionado"></td>
+  </tr>
+  <tr>
+    <td>ESP32 a la derecha. En la protoboard: emisor y receptor IR arriba, la sonda en la bornera verde y el SHT31 (morado), que mide temperatura y humedad del cuarto.</td>
+    <td>DS18B20 sujeta por fuera, con la punta en el aire que sale. No se abrió el equipo.</td>
+  </tr>
+  <tr>
+    <th width="50%">Fase 1: funcionando en casa</th>
     <th width="50%">Detalle del emisor IR</th>
   </tr>
   <tr>
@@ -44,7 +56,11 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
   </tr>
 </table>
 
-**¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [especificación v0.1](hardware/pcb/README.md)
+**¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [v0.5 de una sola cara](hardware/pcb/una-cara/README.md) · **Carcasa en diseño** → [v0.6 para impresión 3D](hardware/carcasa/README.md)
+
+<img src="hardware/carcasa/vista-frente.png" width="500" alt="Vista frontal del modelo 3D de la carcasa, con el nombre brisa en relieve">
+
+<sub>Modelo 3D de la carcasa. Ni la placa ni la carcasa se han fabricado todavía.</sub>
 
 Esquema y montaje: [esquema eléctrico](docs/guias/protoboard/brisa-esquema.svg) · [montaje en protoboard](docs/guias/protoboard/brisa-montaje.svg) · [guía interactiva paso a paso](docs/guias/protoboard/index.html) · [más de 50 fotos del proceso](docs/guias/fotos/).
 
@@ -76,7 +92,7 @@ También existe un **modo local** (FastAPI + SQLite, con un ESP32 real o simulad
 - [x] **Control desde cualquier lugar.** Supabase + Cloudflare Pages, sin depender de la laptop.
 - [ ] **Fase 2: sensores (en curso).** ✅ Temperatura del aire de salida (sonda DS18B20). ✅ Temperatura y humedad del cuarto (SHT31). ⏳ Comparar las lecturas con un termómetro y dejar el montaje definitivo. Ver la [lista de compra](hardware/bom/compra_fase2_sensores.md).
 - [ ] **Fase 3: datos y ML.** Sensor virtual del compresor, modelo térmico de caja gris frente a boosting, tiempo hasta la temperatura objetivo, energía con intervalos y detección de fallos. Todo evaluado con datos **reales**.
-- [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D.
+- [ ] **Fase 4: hardware final.** PCB diseñada en KiCad y soldada a mano, más carcasa impresa en 3D. Los dos diseños están en curso; falta fabricarlos.
 
 ## Qué incluye el proyecto
 
@@ -105,7 +121,7 @@ cd app; npm install; npm run dev
 cd app; npm test -- --run
 cd backend; .\.venv\Scripts\python.exe -m pytest -q
 cd data-science; .\.venv\Scripts\python.exe -m pytest -q
-cd cloud; node --test supabase/rls.test.mjs supabase/long-poll.test.mjs
+cd cloud; node --test supabase/rls.test.mjs supabase/long-poll.test.mjs supabase/state-history.test.mjs
 ```
 
 Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) · [nube](cloud/README.md) · [firmware](firmware/README.md) · [ciencia de datos](data-science/README.md).
@@ -118,7 +134,7 @@ Para instalar cada parte: [app](app/README.md) · [backend](backend/README.md) �
 ├── cloud/          Migraciones de Supabase y pruebas de permisos (RLS)
 ├── firmware/       ir-research (lectura del control), ir-tx-test (firmware actual), esphome (borrador)
 ├── data-science/   Simulador térmico, datos sintéticos y, más adelante, modelos
-├── hardware/       Listas de materiales y compras
+├── hardware/       PCB, carcasa, listas de materiales y compras
 ├── docs/           Auditoría, requisitos, arquitectura, ADR, guías con fotos y bitácoras
 └── media/          Fotos del equipo y capturas de la app
 ```
