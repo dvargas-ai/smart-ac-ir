@@ -12,7 +12,7 @@
     "usb_frame.part",
     "visor.part"
    ],
-   "note": "Unos {parts.mass as mass} para: {parts}. Tapa crema, base verde azulado, marco y franja negros. En un taller ya va incluido.",
+   "note": "Unos {parts.mass as mass} para: {parts}. Tapa y base en gris grafito mate; marco y franja negros. En un taller ya va incluido.",
    "inputs": [
     "material = PETG"
    ]

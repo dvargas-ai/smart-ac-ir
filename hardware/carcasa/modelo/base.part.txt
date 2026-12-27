@@ -1,7 +1,7 @@
 partdown 3
 part "Base" {
   material "PETG"
-  color "#5f8a8b"
+  color "#2b2e31"
   made by print(walls: 3, infill: 25)
   or made by print(process: "SLS"), material "PA12"
 

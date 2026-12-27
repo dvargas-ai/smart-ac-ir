@@ -1,10 +1,10 @@
 partdown 3
 part "Franja del frente" {
   material "PETG"
-  color "#23282b"
+  color "#1b1d1f"
   made by print(walls: 3, infill: 100, layer: 0.12 mm)
   use lid = part("lid.part")
-  param relief = 0.6 mm in 0.4..0.8 mm "Relieve del nombre y de los aros"
+  param relief = 0.6 mm in 0.4..0.8 mm "Relieve del nombre"
   let z = lid.eye_z
   let dots = [[-lid.eye_x, z], [lid.rx_x, z]]
 
@@ -18,13 +18,12 @@ part "Franja del frente" {
   // Borde abierto para no recortar el haz del LED ni la vista del receptor.
   flare = chamfer(edges(strip.front, strip.side(eyes), circular), 0.5 mm)
 
-  // Nombre y aros en relieve: se imprimen al final, y ahí se puede cambiar a filamento crema.
+  // Nombre en relieve: se imprime al final, y ahí se puede cambiar a filamento gris.
   sketch relief_plan on xz(lid.front - 0.1 mm) {
     name = text("brisa", height: 5.4 mm, font: bold, at: [lid.cx, z - 2.5 mm], align: center)
-    rings = repeat(circle(d: lid.eye_d + 3.4 mm) - circle(d: lid.eye_d + 1.2 mm), at: dots)
   }
   raised = extrude(relief_plan, relief + 0.1 mm)
-  color raised.end "#ece7dc"
+  color raised.end "#8b9196"
   frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(strip.back, at: [0, 0])
 }

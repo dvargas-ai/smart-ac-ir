@@ -56,9 +56,9 @@ Convertí un aire acondicionado split común (Longtime CS-12H, fabricado por TCL
   </tr>
 </table>
 
-**¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [v0.5 de una sola cara](hardware/pcb/una-cara/README.md) · **Carcasa en diseño** → [v0.6 para impresión 3D](hardware/carcasa/README.md)
+**¿Cómo funciona cada conexión?** → [El circuito explicado desde cero](docs/electronica/circuito-actual.md) · **PCB en diseño** → [v0.5 de una sola cara](hardware/pcb/una-cara/README.md) · **Carcasa en diseño** → [v0.7 para impresión 3D](hardware/carcasa/README.md)
 
-<img src="hardware/carcasa/vista-frente.png" width="500" alt="Vista frontal del modelo 3D de la carcasa, con el nombre brisa en relieve">
+<img src="hardware/carcasa/vista-frente.png" width="500" alt="Modelo 3D de la carcasa en gris grafito, con el nombre brisa en el frente">
 
 <sub>Modelo 3D de la carcasa. Ni la placa ni la carcasa se han fabricado todavía.</sub>
 

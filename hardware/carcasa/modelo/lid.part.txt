@@ -1,7 +1,7 @@
 partdown 3
 part "Tapa" {
   material "PETG"
-  color "#ece7dc"
+  color "#3b3f43"
   made by print(walls: 3, infill: 20)
   or made by print(process: "SLS"), material "PA12"
   use base = part("base.part")
@@ -46,20 +46,7 @@ part "Tapa" {
   }
   shades = extrude(shade_plan, height - wall - 9 mm + 0.3 mm)
 
-  // Textura acanalada: líneas verticales en los costados y las esquinas; el frente queda limpio.
-  let far = 1.1 mm
-  let bend = formula(ax, ay, t, is: [ax + (base.corner + far) * cos(t), ay + (base.corner + far) * sin(t)])
-  sketch flute_plan on xy(24.5 mm) {
-    left = repeat(circle(d: 3.4 mm), at: row(from: [cx - side - far, base.corner - front], to: [cx - side - far, front - base.corner], count: 16))
-    right = repeat(circle(d: 3.4 mm), at: row(from: [cx + side + far, base.corner - front], to: [cx + side + far, front - base.corner], count: 16))
-    c1 = repeat(circle(d: 3.4 mm), at: plot(t, from: 195, to: 255, count: 5, at: bend(cx - straight, base.corner - front, t * 1 deg)))
-    c2 = repeat(circle(d: 3.4 mm), at: plot(t, from: 285, to: 345, count: 5, at: bend(cx + straight, base.corner - front, t * 1 deg)))
-    c3 = repeat(circle(d: 3.4 mm), at: plot(t, from: 15, to: 75, count: 5, at: bend(cx + straight, front - base.corner, t * 1 deg)))
-    c4 = repeat(circle(d: 3.4 mm), at: plot(t, from: 105, to: 165, count: 5, at: bend(cx - straight, front - base.corner, t * 1 deg)))
-  }
-  flutes = cut(flute_plan, depth: 23 mm)
-
-  // Ranuras del sensor, escondidas en el fondo de las líneas del costado.
+  // Ranuras del sensor: lo único que se ve en el costado izquierdo.
   sketch breath_plan on yz(cx - side + 4 mm) { slits = repeat(slot(from: [0, 9 mm], to: [0, 22 mm], width: 1.4 mm), at: row(from: [-13.5 mm, 0], to: [4.5 mm, 0], count: 7)) }
   breath = cut(breath_plan, depth: 6 mm)
 

@@ -1,7 +1,7 @@
 partdown 3
 part "Marco micro-USB" {
   material "PETG"
-  color "#23282b"
+  color "#1b1d1f"
   made by print(walls: 3, infill: 100, layer: 0.12 mm)
   use lid = part("lid.part")
   let face = lid.front + 0.6 mm
