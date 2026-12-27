@@ -1,0 +1,21 @@
+partdown 3
+part "Sensor morado SHT31" {
+  mass 1.5 g
+  color "#5b3a8c"
+  bought
+  designation "GY-SHT31-D con 4 pines soldados"
+  // Fila de pines sobre la tira hembra; el resto queda volando fuera de la placa.
+  let row_x = -35.5 mm
+  let mid_y = -4.5 mm
+  // rough: 12,7 x 10,4 mm sacado de la foto, usando los 2,54 mm entre pines como regla.
+  sketch board_plan on xy(19.1 mm) { outline = rect(12.7 mm, 10.4 mm, center: [row_x - 5.2 mm, mid_y]) }
+  board = extrude(board_plan, 1.6 mm)
+  hole_a = hole(board.top, at: [[row_x - 8.9 mm, mid_y - 2.4 mm]], d: 3 mm)
+  sketch chip_plan on board.top { chip = rect(2.5 mm, 2.5 mm, center: [row_x - 7.1 mm, mid_y + 2.3 mm]) }
+  chip = extrude(chip_plan, 0.9 mm)
+  sketch header_plan on xy(16.6 mm) { header = rect(2.5 mm, 10.2 mm, center: [row_x, mid_y]) }
+  header = extrude(header_plan, 2.5 mm)
+  color header.sides "#26282b"
+  color chip.top + chip.sides "#26282b"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 3
+part "Ventana infrarroja" {
+  material "Acrylic" (density: 1190 kg/m3)
+  color "#1c1216"
+  made by cut
+  or made by laser
+  use lid = part("lid.part")
+  param thickness = 1.2 mm in 0.8..1.25 mm "Grosor del plástico"
+  // Cuadrito oscuro que deja pasar el infrarrojo; la franja tapa sus bordes.
+  sketch plan on xz(lid.front - lid.wall) { outline = rect(lid.window, lid.window, center: [0, lid.eye_z]) }
+  pane = extrude(plan, thickness)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

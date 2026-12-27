@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Brisa PCB v0.5 · prueba en papel</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}
+body{margin:0;width:210mm;height:296mm;padding:13mm 14mm;font:10.5pt/1.4 "Segoe UI",sans-serif;color:#111;position:relative}
+h1{font-size:15pt;margin:0}.sub{margin:0 0 5mm;color:#444}
+.row{display:flex;gap:12mm}.b{width:78mm;flex:none}.b img{width:78mm;height:62mm;display:block}
+.cap{font-size:8.5pt;text-align:center;margin-top:1.5mm;color:#444}
+.bar{width:50mm;height:4mm;border:.3mm solid #000;border-top:0;margin-top:6mm;background:repeating-linear-gradient(to right,#000 0 .3mm,transparent .3mm 10mm)}
+ol{margin:2mm 0 0;padding-left:6mm}li{margin-bottom:1.7mm}.w{border:.4mm solid #000;padding:3mm;margin-top:4mm}
+</style></head><body>
+<h1>Brisa PCB v0.5 · una sola cara · prueba en papel a tamaño real</h1>
+<p class="sub">Vista desde arriba, el lado de las piezas. El color son las pistas de abajo, vistas como a través de la placa.</p>
+<div class="row">
+<div class="b" style="position:relative"><img src="placa-1a1.svg">
+<svg style="position:absolute;left:-10mm;top:0;width:88mm;height:62mm" viewBox="-10 0 88 62"><g fill="none" stroke="#7b3fb5" stroke-width=".3" stroke-dasharray="1.2 .8"><rect x="-8.05" y="30.3" width="12.7" height="10.4"/></g><text x="-8" y="28.9" font-size="2.3" fill="#7b3fb5" font-family="Segoe UI">sensor</text></svg>
+<div class="cap">Para probar las piezas</div></div>
+<div class="b"><img src="cobre.svg"><div class="cap">Lado del cobre (solo para mirar)</div></div>
+</div>
+<div class="bar"></div><small>Esta barra debe medir exactamente 5 cm.</small>
+<ol>
+<li><b>Imprime al 100 %</b> («Tamaño real»), nunca «Ajustar a la página». Mide la barra: 5 cm. La placa debe medir 7,8 × 6,2 cm.</li>
+<li>Pega la hoja sobre cartón o espuma. <b>Desenchufa el USB</b> del equipo antes de sacar una pieza.</li>
+<li><b>ESP32:</b> USB hacia atrás (arriba en el dibujo) y antena hacia FRENTE. Sus 30 patas deben caer en las dos filas a la vez.</li>
+<li><b>Sensor morado (J4):</b> chip hacia arriba y plaquita hacia la izquierda, fuera de la placa. Sus 4 patas caen en VIN, GND, SCL y SDA. Compara su tamaño con el cuadro morado punteado.</li>
+<li><b>Enchufe de la sonda (J5):</b> el lado de placa, con la boca hacia el borde de atrás. Sus 3 patas van separadas 3,81 mm. La bornera azul o verde de la protoboard (5 mm) no sirve aquí.</li>
+<li><b>Condensador de 100 µF (C2):</b> mide su ancho con una regla. En la caja reservé hasta 8 mm.</li>
+<li>LED, receptor y resistencias no hace falta sacarlos: sus patas se doblan a la medida.</li>
+<li><b>Cable micro-USB:</b> mide el ancho y el alto de la cabeza de plástico. En la caja reservé 10,8 × 6,6 mm.</li>
+<li>Toma una foto de cada pieza sobre la hoja.</li>
+</ol>
+<div class="w"><b>Si sacas el ESP32:</b> toma antes una foto clara de la protoboard. Al volver a armar, manda otra foto antes de enchufar.</div>
+</body></html>

@@ -1,0 +1,13 @@
+partdown 3
+part "Condensador 100 nF" {
+  mass 0.2 g
+  color "#c98a3a"
+  bought
+  designation "100 nF cerámico"
+  sketch plan on xz(-1.25 mm) { disc = circle(d: 5 mm, center: [0, 4.5 mm]) }
+  disc = extrude(plan, 2.5 mm)
+  soft = fillet(edges(disc.start + disc.end, disc.sides), 0.8 mm)
+  sketch leg_plan on xy { legs = repeat(rect(0.5 mm, 0.5 mm), at: [[-1.8 mm, 0], [1.8 mm, 0]]) }
+  legs = extrude(leg_plan, 4 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

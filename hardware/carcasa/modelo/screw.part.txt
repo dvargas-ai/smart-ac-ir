@@ -1,0 +1,18 @@
+partdown 3
+part "Tornillo M3" {
+  param reach = 16 mm in 6..20 mm "Largo del tornillo"
+  material "304 stainless"
+  color "#b9bdc0"
+  bought
+  designation "M3 x {reach:mm}, cabeza redonda"
+  sketch head_plan on xy(1.1 mm) { head = circle(d: 5.6 mm) }
+  head = extrude(head_plan, 1.9 mm)
+  soft = fillet(edges(head.bottom, head.sides), 1 mm)
+  sketch shank_plan on head.top { shank = circle(d: 3 mm) }
+  shank = extrude(shank_plan, reach)
+  sketch cross_plan on head.bottom {
+    bars = rect(2.6 mm, 0.7 mm) + rect(0.7 mm, 2.6 mm)
+  }
+  cross = cut(cross_plan, depth: 1 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

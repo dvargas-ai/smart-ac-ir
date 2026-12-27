@@ -1,0 +1,337 @@
+{
+ "title": "Build it",
+ "about": "Imprimir, soldar y cerrar la caja",
+ "show": "build",
+ "format": "4.159",
+ "buy": [
+  {
+   "name": "Filamento {material}",
+   "parts": [
+    "base.part",
+    "lid.part",
+    "usb_frame.part",
+    "visor.part"
+   ],
+   "note": "Unos {parts.mass as mass} para: {parts}. Tapa crema, base verde azulado, marco y franja negros. En un taller ya va incluido.",
+   "inputs": [
+    "material = PETG"
+   ]
+  },
+  {
+   "name": "Plástico oscuro que deja pasar infrarrojo",
+   "parts": [
+    "window.part"
+   ],
+   "count": 2,
+   "note": "Dos cuadritos de 8 × 8 mm y máximo 1,2 mm de grueso.\nSirve la ventanita de un control remoto viejo o una lámina que diga «IR pass 940 nm»."
+  },
+  {
+   "name": "Adhesivo transparente tipo B-7000",
+   "note": "Seca despacio y no empaña. Evita la gotita instantánea: deja manchas blancas."
+  },
+  {
+   "name": "Estaño con flux, 0,8 mm"
+  },
+  {
+   "name": "Cable de 3 hilos",
+   "note": "Para alargar la sonda metálica."
+  },
+  {
+   "name": "Sonda metálica DS18B20",
+   "count": 1,
+   "note": "Va en la salida del aire acondicionado."
+  },
+  {
+   "name": "Cable micro-USB y cargador de 5 V",
+   "count": 1
+  }
+ ],
+ "tools": [
+  "Cautín",
+  "Multímetro",
+  "Cúter y regla metálica",
+  "Destornillador de estrella",
+  "Destornillador plano pequeño",
+  "Cortafríos"
+ ],
+ "inputs": [
+  "lid.height = 30 mm",
+  "base.width = 94 mm"
+ ],
+ "before": [
+  {
+   "title": "Espera las medidas finales",
+   "note": "Esto es un borrador: no fabriques todavía.\nPrimero mide los enchufes verdes, el ESP32, el sensor morado y la cabeza de tu cable USB."
+  },
+  {
+   "title": "Prueba el plástico oscuro",
+   "note": "Ponlo delante del control original y apunta al aire.\nSi el aire obedece, el plástico sirve."
+  }
+ ],
+ "making": [],
+ "steps": [
+  {
+   "title": "Pon la placa con el cobre abajo",
+   "note": "Todas las piezas entran por la cara sin cobre y se sueldan por debajo.",
+   "moves": [
+    {
+     "on": "pcb",
+     "up": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Suelda las cuatro resistencias",
+   "note": "R1 = 470 Ω, R2 = 10 kΩ, R3 = 47 Ω, R4 = 4,7 kΩ.\nMide cada una con el multímetro antes. No tienen lado.",
+   "moves": [
+    {
+     "add": "resistors",
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "resistors"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Suelda transistor y condensador chico",
+   "note": "El lado plano del transistor va como el dibujo de la placa.\nEl condensador de 100 nF no tiene lado.",
+   "moves": [
+    {
+     "add": [
+      "transistor",
+      "filter_cap"
+     ],
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "transistor",
+     "filter_cap"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Suelda enchufe verde y tira del sensor",
+   "note": "El enchufe de 3 pines mira hacia el borde trasero: es el de la sonda.\nLa tira hembra de 4 va en el borde izquierdo, bien parada.",
+   "moves": [
+    {
+     "add": [
+      "probe_socket",
+      "sensor_socket"
+     ],
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "probe_socket",
+     "sensor_socket"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Suelda el condensador grande",
+   "note": "La raya del costado es el negativo (−).\nLa pata larga va al +. Al revés puede reventar.",
+   "moves": [
+    {
+     "add": "reserve_cap",
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "reserve_cap"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Dobla y suelda LED y receptor",
+   "note": "Los dos miran al frente, a 90°, con el centro a 5,9 mm sobre la placa.\nPata larga del LED en A. La bolita del receptor mira hacia afuera.",
+   "moves": [
+    {
+     "add": [
+      "led",
+      "receiver"
+     ],
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "led",
+     "receiver"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Suelda las tiras hembra del ESP32",
+   "note": "Mete las dos tiras en el ESP32 para que queden rectas y suéldalas así.\nEl USB mira hacia los enchufes verdes.",
+   "moves": [
+    {
+     "add": "esp32",
+     "on": "pcb",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "esp32"
+    ],
+    "on": "pcb",
+    "trim": true
+   }
+  },
+  {
+   "title": "Revisa antes de dar corriente",
+   "note": "Sin USB y sin ESP32, mide en los puntos de prueba:\n5 V con GND no debe pitar.\n3V3 con GND no debe pitar.\nLuego vuelve a poner el ESP32.",
+   "show": [
+    "pcb"
+   ]
+  },
+  {
+   "title": "Enchufa el sensor morado",
+   "note": "Entra en la tira de 4, con el chip hacia arriba y la plaquita hacia afuera de la placa.\nVIN queda hacia el frente y SDA hacia atrás. Al revés se puede dañar.",
+   "moves": [
+    {
+     "add": "sht31",
+     "on": "sensor_socket",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Atornilla la sonda a su enchufe",
+   "note": "Mirando la caja por detrás, de izquierda a derecha:\nnaranja 3V3, café GND, azul DATA.\nConfirma cada nombre con la placa.",
+   "show": [
+    "probe_socket"
+   ]
+  },
+  {
+   "title": "Pruébalo todo fuera de la caja",
+   "note": "Conecta la sonda y el USB.\nDebe mandar órdenes, oír el control y dar las dos temperaturas.\nDespués desconecta todo.",
+   "show": [
+    "esp32"
+   ]
+  },
+  {
+   "title": "Pega los dos plásticos oscuros",
+   "note": "Uno en cada hueco del frente de la tapa.\nPegamento solo en los bordes: el centro debe quedar limpio.",
+   "moves": [
+    {
+     "add": "windows",
+     "on": "lid",
+     "from": "-y",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Pega la franja en el frente",
+   "note": "Un hilo fino de adhesivo en el borde, lejos de los dos puntitos.\nSujétala con cinta y espera lo que diga el pegamento.",
+   "moves": [
+    {
+     "add": "visor",
+     "on": "lid",
+     "from": "-y",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Apoya la placa en la base",
+   "note": "Los cuatro agujeros caen sobre las torres.",
+   "moves": [
+    {
+     "add": "pcb",
+     "on": "base",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Baja la tapa",
+   "note": "Sin cables conectados y sin el marco USB puesto.\nDebe bajar recta, sin forzar.",
+   "moves": [
+    {
+     "add": "lid",
+     "on": "base",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Pon los cuatro tornillos por debajo",
+   "note": "Voltea la caja. Aprieta en cruz y suave: roscan en plástico.",
+   "moves": [
+    {
+     "add": "screws",
+     "on": "base",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Pega las cuatro patas",
+   "moves": [
+    {
+     "add": "feet",
+     "on": "base",
+     "from": "-z",
+     "glue": true
+    }
+   ],
+   "note": "La pata de adelante a la derecha tapa un tornillo.\nPara abrir la caja algún día, despega primero esa pata."
+  },
+  {
+   "title": "Mete el marco del micro-USB",
+   "note": "Entra a presión por atrás, sin pegamento.\nPara abrir la caja algún día, saca primero este marco.",
+   "moves": [
+    {
+     "on": "base",
+     "up": "+z"
+    },
+    {
+     "add": "usb_frame",
+     "on": "lid",
+     "from": "+y",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Conecta la sonda y el USB",
+   "note": "El micro-USB tiene un solo lado: no lo fuerces.\nDeja libre el costado izquierdo: por ahí respira el sensor.",
+   "moves": [
+    {
+     "add": "probe_plug",
+     "on": "lid",
+     "from": "+y"
+    }
+   ]
+  }
+ ]
+}

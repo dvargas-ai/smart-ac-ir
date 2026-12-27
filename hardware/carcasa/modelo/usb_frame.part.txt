@@ -1,0 +1,30 @@
+partdown 3
+part "Marco micro-USB" {
+  material "PETG"
+  color "#23282b"
+  made by print(walls: 3, infill: 100, layer: 0.12 mm)
+  use lid = part("lid.part")
+  let face = lid.front + 0.6 mm
+
+  // Labio que tapa la unión con la caja; su borde cónico asienta en la tapa.
+  sketch lip_plan on xz(-face) { lip = rect(lid.usb_w + 1.6 mm, lid.usb_h + 1.6 mm, center: [0, lid.usb_z], corner: 2.8 mm) }
+  lip = extrude(lip_plan, 1.4 mm)
+  seat = chamfer(edges(lip.end, lip.sides), 0.8 mm)
+  soft = chamfer(edges(lip.start, lip.sides), 0.3 mm)
+
+  // Cuerpo que entra a presión hasta rodear el conector del ESP32.
+  sketch body_plan on xz(-face) { sleeve = rect(lid.usb_w, lid.usb_h, center: [0, lid.usb_z], corner: 2 mm) }
+  sleeve = extrude(body_plan, face - 30.4 mm)
+
+  // Cuna donde se mete la cabeza del cable.
+  sketch cradle_plan on xz(-31.2 mm) { cradle = rect(lid.usb_w - 2 mm, lid.usb_h - 2 mm, center: [0, lid.usb_z], corner: 1.2 mm) }
+  cradle = cut(cradle_plan, depth: 6 mm)
+
+  // Abertura justa alrededor del conector micro-USB.
+  // rough: medidas típicas del conector; comprobar con el ESP32 real.
+  sketch port_plan on xz(-30 mm) { port = rect(8.1 mm, 3.4 mm, center: [0, lid.usb_z], corner: 0.4 mm) }
+  port = cut(port_plan, depth: 6 mm)
+
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(sleeve.end, at: [0, 0])
+}

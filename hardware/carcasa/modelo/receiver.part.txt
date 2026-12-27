@@ -1,0 +1,18 @@
+partdown 3
+part "Receptor VS1838B" {
+  mass 0.4 g
+  color "#1f2022"
+  bought
+  designation "VS1838B, 38 kHz"
+  use lid = part("lid.part")
+  let x = lid.rx_x
+  let z = lid.eye_z
+  sketch body_plan on xz(24.4 mm) { outline = rect(7.2 mm, 7.8 mm, center: [x, z], corner: 0.6 mm) }
+  body = extrude(body_plan, 3.2 mm)
+  sketch lens_plan on xz(26.8 mm) { lens = circle(d: 5.6 mm, center: [x, z]) }
+  lens = extrude(lens_plan, 3.6 mm)
+  dome = fillet(edges(lens.end, lens.sides), 2.4 mm)
+  sketch leg_plan on xy(8.1 mm) { legs = repeat(rect(0.6 mm, 0.5 mm), at: row(from: [x - 2.54 mm, -27 mm], to: [x + 2.54 mm, -27 mm], count: 3)) }
+  legs = extrude(leg_plan, 2.5 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

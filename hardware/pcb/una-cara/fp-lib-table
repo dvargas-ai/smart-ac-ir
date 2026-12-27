@@ -1,0 +1,5 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "brisa")(type "KiCad")(uri "${KIPRJMOD}/brisa.pretty")(options "")(descr "Huellas de Brisa para una sola cara"))
+  (lib (name "MountingHole")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/MountingHole.pretty")(options "")(descr ""))
+)

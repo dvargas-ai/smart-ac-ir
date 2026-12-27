@@ -1,0 +1,37 @@
+partdown 3
+part "ESP32 DevKit V1" {
+  mass 12 g
+  color "#22262b"
+  bought
+  designation "ESP32 DevKit V1, 30 pines"
+  // rough: contorno y filas medidos en foto; botones aproximados.
+  sketch socket_plan on xy(8.1 mm) {
+    left = rect(2.5 mm, 38.1 mm, center: [-12.7 mm, 1.92 mm])
+    right = rect(2.5 mm, 38.1 mm, center: [12.7 mm, 1.92 mm])
+  }
+  sockets = extrude(socket_plan, 11.1 mm)
+  sketch board_plan on xy(19.1 mm) { outline = rect(28.5 mm, 51.7 mm, center: [0, 4.15 mm], corner: 1 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch module_plan on board.top { outline = rect(18 mm, 25.5 mm, center: [0, -8.9 mm]) }
+  module = extrude(module_plan, 0.8 mm)
+  sketch shield_plan on xy(21.4 mm) { outline = rect(15.8 mm, 17.6 mm, center: [0, -6 mm], corner: 0.6 mm) }
+  shield = extrude(shield_plan, 2.4 mm)
+  // Conector micro-USB: más angosto por un lado, no ovalado como el USB-C.
+  sketch usb_plan on xz(-31 mm) { outline = polygon([[-2.75 mm, 20.6 mm], [2.75 mm, 20.6 mm], [3.75 mm, 21.7 mm], [3.75 mm, 23.4 mm], [-3.75 mm, 23.4 mm], [-3.75 mm, 21.7 mm]]) }
+  usb = extrude(usb_plan, 5.6 mm)
+  sketch mouth_plan on xz(-27 mm) {
+    opening = polygon([[-2.5 mm, 20.95 mm], [2.5 mm, 20.95 mm], [3.4 mm, 21.85 mm], [3.4 mm, 23.05 mm], [-3.4 mm, 23.05 mm], [-3.4 mm, 21.85 mm]])
+    tongue = rect(3.8 mm, 0.6 mm, center: [0, 22.35 mm])
+    mouth = opening - tongue
+  }
+  mouth = cut(mouth_plan, depth: 5 mm)
+  sketch button_plan on xy(20.6 mm) {
+    en = rect(3 mm, 4 mm, center: [-9 mm, 24 mm])
+    boot = rect(3 mm, 4 mm, center: [9 mm, 24 mm])
+  }
+  buttons = extrude(button_plan, 1.8 mm)
+  color shield.top + shield.sides "#c3c7ca"
+  color usb.sides + usb.start "#c3c7ca"
+  color buttons.top "#d9d9d4"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,47 @@
+Conexiones que debe tener:
+  OK  GPIO23 a la 470 Ω (J1.1–R1.1)
+  OK  470 Ω a la base (R1.2–Q1.2)
+  OK  10 kΩ de la base (R2.1–Q1.2)
+  OK  10 kΩ a tierra (R2.2–J2.14)
+  OK  Emisor a tierra (Q1.1–J2.14)
+  OK  VIN a la 47 Ω (J2.15–R3.1)
+  OK  47 Ω al ánodo (pata larga) (R3.2–D1.2)
+  OK  Cátodo al colector (D1.1–Q1.3)
+  OK  100 µF (+) a 5 V (C2.1–J2.15)
+  OK  100 µF (−) a tierra (C2.2–J2.14)
+  OK  Receptor OUT a GPIO27 (U1.1–J2.10)
+  OK  Receptor GND (U1.2–J1.14)
+  OK  Receptor VCC a 3V3 (U1.3–J1.15)
+  OK  100 nF a tierra (C1.1–U1.2)
+  OK  100 nF a VCC (C1.2–U1.3)
+  OK  Los dos GND del ESP32 (J1.14–J2.14)
+  OK  SHT31 VIN a 3V3 (J4.1–J1.15)
+  OK  SHT31 GND (J4.2–J1.14)
+  OK  SHT31 SCL a GPIO22 (J4.3–J1.2)
+  OK  SHT31 SDA a GPIO21 (J4.4–J1.5)
+  OK  Sonda GND (café) (J5.2–J1.14)
+  OK  Sonda DATA (azul) a GPIO4 (J5.3–J1.11)
+  OK  Sonda 3V3 (naranja) (J5.1–J1.15)
+  OK  4,7 kΩ a DATA (R4.1–J5.3)
+  OK  4,7 kΩ a 3V3 (R4.2–J1.15)
+  OK  Prueba GND (TP1.1–J1.14)
+  OK  Prueba 5 V (TP2.1–J2.15)
+  OK  Prueba 3V3 (TP3.1–J1.15)
+Separaciones:
+  OK  5 V no toca a ninguna de las siguientes
+  OK  3,3 V no toca a ninguna de las siguientes
+  OK  GND no toca a ninguna de las siguientes
+  OK  GPIO23 no toca a ninguna de las siguientes
+  OK  base no toca a ninguna de las siguientes
+  OK  cátodo no toca a ninguna de las siguientes
+  OK  ánodo no toca a ninguna de las siguientes
+  OK  GPIO27 no toca a ninguna de las siguientes
+  OK  GPIO22 no toca a ninguna de las siguientes
+  OK  GPIO21 no toca a ninguna de las siguientes
+  OK  21 pines libres del ESP32, sueltos y sin tocarse
+  OK  Todas las pistas en la cara de abajo, sin vías
+  OK  Sin puentes de alambre
+  OK  ESP32, LED, receptor y tornillos calzan con la carcasa 
+  OK  Enchufe J5 centrado en su entrada de la carcasa
+  OK  Tira J4 del sensor morado en su cámara de la carcasa
+RESULTADO: todo coincide

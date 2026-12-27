@@ -1,0 +1,18 @@
+partdown 3
+part "Placa" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#2f6b4a"
+  made by "PCB fabrication"
+  use base = part("base.part")
+  param width = 78 mm in 70..95 mm "Ancho de la placa"
+  param depth = 62 mm in 55..80 mm "Fondo de la placa"
+  param cut_corner = 6 mm in 5..8 mm "Corte de las esquinas"
+  let z0 = base.floor_t + base.standoff
+  let a = width / 2
+  let b = depth / 2
+  // Esquinas cortadas a 45 grados: fáciles de hacer en cualquier taller.
+  sketch plan on xy(z0) { outline = polygon([[-a + cut_corner, -b], [a - cut_corner, -b], [a, -b + cut_corner], [a, b - cut_corner], [a - cut_corner, b], [-a + cut_corner, b], [-a, b - cut_corner], [-a, -b + cut_corner]]) }
+  board = extrude(plan, 1.6 mm)
+  screws = hole(board.top, at: base.screw_points, d: 3.2 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

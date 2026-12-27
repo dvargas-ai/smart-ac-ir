@@ -1,0 +1,122 @@
+partdown 3
+part "Tapa" {
+  material "PETG"
+  color "#ece7dc"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  use base = part("base.part")
+
+  param height = 30 mm in 30..40 mm "Altura total"
+  param eye_x = 23 mm in 20..23 mm "Distancia del LED al centro de la placa"
+  param eye_z = 14 mm in 13..16 mm "Altura del LED y del receptor"
+  param eye_d = 7 mm in 6..8 mm "Diámetro de los dos puntitos"
+  param window = 8 mm in 7.5..8 mm "Lado de cada plástico infrarrojo"
+  param cable_w = 10.8 mm in 9..12 mm "Ancho de la cabeza del cable micro-USB"
+  param cable_h = 6.6 mm in 5..6.8 mm "Alto de la cabeza del cable micro-USB"
+  let wall = base.wall
+  let cx = base.cx
+  // El receptor va a la misma distancia del centro de la caja que el LED.
+  let rx_x = eye_x + 2 * cx
+  let side = base.width / 2
+  let straight = side - base.corner
+  let band_x = straight - 7 mm
+  let front = base.depth / 2
+  let seat = base.floor_t
+  let board_top = seat + base.standoff + 1.6 mm
+
+  // Cuerpo de la tapa.
+  sketch plan on xy(seat) { outline = rect(base.width, base.depth, center: [cx, 0], corner: base.corner) }
+  body = extrude(plan, height - seat)
+  crown = chamfer(edges(body.top, body.sides), 2.5 mm)
+  hollow = shell(open: body.bottom, wall: wall)
+
+  // Postes que aprietan la placa contra la base.
+  sketch post_plan on xy(board_top + 0.1 mm) { posts = repeat(circle(d: 7 mm), at: base.screw_points) }
+  posts = extrude(post_plan, height - wall - board_top + 0.2 mm)
+  // Pared que separa el calor del ESP32 de la cámara del sensor.
+  sketch divider_plan on xy(board_top + 0.2 mm) { divider = rect(1.2 mm, base.depth - 2 * wall + 0.4 mm, center: [base.divider, 0]) }
+  divider = extrude(divider_plan, height - wall - board_top + 0.1 mm)
+  sketch pilot_plan on xy(board_top + 12.1 mm) { pilots = repeat(circle(d: 2.6 mm), at: base.screw_points) }
+  pilots = cut(pilot_plan, depth: 13 mm)
+
+  // Paredes a los lados del LED: evitan que su luz llegue al receptor por dentro.
+  sketch shade_plan on xy(9 mm) {
+    inner = rect(1.2 mm, 9 mm, center: [-eye_x + 4.6 mm, -front + wall + 4 mm])
+    outer = rect(1.2 mm, 9 mm, center: [-eye_x - 4.6 mm, -front + wall + 4 mm])
+  }
+  shades = extrude(shade_plan, height - wall - 9 mm + 0.3 mm)
+
+  // Textura acanalada: líneas verticales en los costados y las esquinas; el frente queda limpio.
+  let far = 1.1 mm
+  let bend = formula(ax, ay, t, is: [ax + (base.corner + far) * cos(t), ay + (base.corner + far) * sin(t)])
+  sketch flute_plan on xy(24.5 mm) {
+    left = repeat(circle(d: 3.4 mm), at: row(from: [cx - side - far, base.corner - front], to: [cx - side - far, front - base.corner], count: 16))
+    right = repeat(circle(d: 3.4 mm), at: row(from: [cx + side + far, base.corner - front], to: [cx + side + far, front - base.corner], count: 16))
+    c1 = repeat(circle(d: 3.4 mm), at: plot(t, from: 195, to: 255, count: 5, at: bend(cx - straight, base.corner - front, t * 1 deg)))
+    c2 = repeat(circle(d: 3.4 mm), at: plot(t, from: 285, to: 345, count: 5, at: bend(cx + straight, base.corner - front, t * 1 deg)))
+    c3 = repeat(circle(d: 3.4 mm), at: plot(t, from: 15, to: 75, count: 5, at: bend(cx + straight, front - base.corner, t * 1 deg)))
+    c4 = repeat(circle(d: 3.4 mm), at: plot(t, from: 105, to: 165, count: 5, at: bend(cx - straight, front - base.corner, t * 1 deg)))
+  }
+  flutes = cut(flute_plan, depth: 23 mm)
+
+  // Ranuras del sensor, escondidas en el fondo de las líneas del costado.
+  sketch breath_plan on yz(cx - side + 4 mm) { slits = repeat(slot(from: [0, 9 mm], to: [0, 22 mm], width: 1.4 mm), at: row(from: [-13.5 mm, 0], to: [4.5 mm, 0], count: 7)) }
+  breath = cut(breath_plan, depth: 6 mm)
+
+  // Marco liso alrededor de la franja oscura.
+  sketch frame_plan on xz(front - wall + 0.2 mm) { frame_shape = slot(from: [cx - band_x, eye_z], to: [cx + band_x, eye_z], width: 17 mm) }
+  smooth_frame = extrude(frame_plan, wall - 0.2 mm)
+
+  // Refuerzo por dentro: el escalón donde se apoya cada plástico infrarrojo.
+  sketch ledge_plan on xz(front - wall - 1 mm) {
+    ledges = repeat(rect(12 mm, height - wall - 8.4 mm, center: [0, (height - wall + 8.8 mm) / 2]), at: [[-eye_x, 0], [rx_x, 0]])
+  }
+  ledges = extrude(ledge_plan, 1.3 mm)
+
+  // Asiento de la franja oscura, que cruza todo el frente.
+  sketch visor_plan on xz(front) { pill = slot(from: [cx - band_x, eye_z], to: [cx + band_x, eye_z], width: 13.3 mm) }
+  visor_seat = cut(visor_plan, depth: 1.2 mm)
+
+  // Un hueco por plástico infrarrojo, escondido detrás de la franja. Van separados
+  // para que la luz del LED no viaje por el plástico hasta el receptor.
+  sketch pocket_plan on xz(front) { pockets = repeat(rect(window + 0.4 mm, window + 0.4 mm), at: [[-eye_x, eye_z], [rx_x, eye_z]]) }
+  pockets = cut(pocket_plan, depth: wall)
+
+  // Paso de la luz del LED y del receptor.
+  sketch eye_plan on xz(front) { eyes = repeat(circle(d: eye_d - 0.5 mm), at: [[-eye_x, eye_z], [rx_x, eye_z]]) }
+  eyes = cut(eye_plan, depth: 4 mm)
+
+  // Hueco del marco micro-USB, con el borde abierto donde asienta su labio.
+  let usb_z = 22 mm
+  let usb_w = cable_w + 0.6 mm + 2 mm
+  let usb_h = cable_h + 0.6 mm + 2 mm
+  sketch usb_plan on xz(3 mm - front) { usb = rect(usb_w + 0.2 mm, usb_h + 0.2 mm, center: [0, usb_z], corner: 2.1 mm) }
+  usb_port = cut(usb_plan, depth: 5 mm)
+  usb_seat = chamfer(edges(body.back, usb_port.walls), 0.8 mm)
+  // Entrada del enchufe de la sonda metálica.
+  // rough: tamaño del enchufe de 3,81 mm tomado de memoria; medir el real antes de imprimir.
+  sketch plug_plan on xz(3 mm - front) {
+    probe = rect(14 mm, 12.6 mm, center: [23.5 mm, 13.2 mm], corner: 1.5 mm)
+  }
+  plug_ports = cut(plug_plan, depth: 5 mm)
+
+  // Rejillas en forma de brisa, encima del ESP32.
+  let wave = formula(y, half, is: stroke([-half, y], spline([[-half / 2, y + 2.4 mm], [0, y], [half / 2, y - 2.4 mm], [half, y]]), width: 2 mm) + circle(d: 2 mm, center: [-half, y]) + circle(d: 2 mm, center: [half, y]))
+  sketch vent_plan on body.top {
+    a = move(wave(-12 mm, 17 mm), by: [cx, 0])
+    b = move(wave(-4 mm, 23 mm), by: [cx, 0])
+    c = move(wave(4 mm, 26 mm), by: [cx, 0])
+    d = move(wave(12 mm, 23 mm), by: [cx, 0])
+    e = move(wave(20 mm, 17 mm), by: [cx, 0])
+  }
+  vents = cut(vent_plan, depth: 4 mm)
+
+  // Rótulo de la sonda.
+  sketch label_plan on body.back {
+    probe = text("SONDA", height: 2.6 mm, font: bold, at: [-22.6 mm, 21.8 mm], align: center)
+  }
+  labels = cut(label_plan, depth: 0.5 mm)
+
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.top, at: [0, 0])
+}

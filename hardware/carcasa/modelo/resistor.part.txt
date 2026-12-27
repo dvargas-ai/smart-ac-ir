@@ -1,0 +1,12 @@
+partdown 3
+part "Resistencia" {
+  mass 0.2 g
+  color "#c9ad84"
+  bought
+  designation "Resistencia 1/4 W"
+  sketch body_plan on yz(-3.15 mm) { outline = circle(d: 2.4 mm, center: [0, 1.7 mm]) }
+  body = extrude(body_plan, 6.3 mm)
+  soft = fillet(edges(body.start + body.end, body.sides), 0.6 mm)
+  leads = tube(along: [[-5.08 mm, 0, 0], [-5.08 mm, 0, 1.7 mm], [5.08 mm, 0, 1.7 mm], [5.08 mm, 0, 0]], d: 0.6 mm, bend: 0.8 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

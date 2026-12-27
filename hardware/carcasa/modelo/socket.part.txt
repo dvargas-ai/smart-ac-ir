@@ -1,0 +1,15 @@
+partdown 3
+part "Enchufe de la placa" {
+  mass 1.5 g
+  color "#4c9a5b"
+  bought
+  designation "Conector enchufable 3,81 mm, {poles} pines, lado placa a 90 grados"
+  param poles: count = 4 in 2..6 "Número de cables"
+  // rough: medidas típicas de la serie de 3,81 mm; medir el real.
+  let w = (poles - 1) * 3.81 mm + 5.2 mm
+  sketch plan on xy(8.1 mm) { outline = rect(w, 9.2 mm, center: [0, 26.4 mm]) }
+  body = extrude(plan, 7.2 mm)
+  sketch mouth_plan on body.back { mouth = rect(w - 2 mm, 5.2 mm, center: [0, 11.7 mm]) }
+  mouth = cut(mouth_plan, depth: 7.5 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

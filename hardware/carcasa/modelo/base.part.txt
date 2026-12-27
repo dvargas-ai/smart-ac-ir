@@ -1,0 +1,69 @@
+partdown 3
+part "Base" {
+  material "PETG"
+  color "#5f8a8b"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width = 94 mm in 94..104 mm "Ancho de la caja"
+  param depth = 69 mm in 69..85 mm "Fondo de la caja"
+  param corner = 12 mm in 8..12 mm "Radio de las esquinas"
+  param wall = 2.5 mm in 2..3 mm "Grosor de pared"
+  param standoff = 4 mm in 3..6 mm "Altura de la placa sobre el piso"
+  param fit_gap = 0.25 mm in 0.15..0.4 mm "Holgura entre base y tapa"
+  let floor_t = 2.5 mm
+  // La caja crece solo hacia la izquierda: ahí va la cámara del sensor morado.
+  let cx = 42.5 mm - width / 2
+  let divider = -33 mm
+  let inner_w = width - 2 * wall
+  let inner_d = depth - 2 * wall
+  // Los mismos cuatro puntos atornillan base, placa y tapa.
+  let screw_points = [[-33 mm, -24 mm], [33 mm, -24 mm], [-33 mm, 14 mm], [33 mm, 14 mm]]
+
+  // Piso, metido medio milímetro para dejar una línea de sombra bajo la tapa.
+  sketch floor_plan on xy { outline = rect(width - 1 mm, depth - 1 mm, center: [cx, 0], corner: corner - 0.5 mm) }
+  floor = extrude(floor_plan, floor_t)
+  foot_edge = chamfer(edges(floor.bottom, floor.sides), 0.8 mm)
+
+  // Reborde que centra la tapa al cerrarla.
+  sketch rim_plan on xy(floor_t - 0.2 mm) {
+    outer = rect(inner_w - 2 * fit_gap, inner_d - 2 * fit_gap, center: [cx, 0], corner: corner - wall - fit_gap)
+    ring = outer - offset(outer, -1.6 mm)
+  }
+  rim = extrude(rim_plan, 2.7 mm)
+
+  // Torres que levantan la placa para que no toquen las soldaduras.
+  sketch boss_plan on xy(floor_t - 0.2 mm) { bosses = repeat(circle(d: 8 mm), at: screw_points) }
+  bosses = extrude(boss_plan, standoff + 0.2 mm)
+
+  // Apoyos bajo el borde trasero: aguantan el empuje al meter los enchufes.
+  sketch rest_plan on xy(floor_t - 0.2 mm) {
+    rest_left = rect(15 mm, 1.6 mm, center: [-23.5 mm, 29.8 mm])
+    rest_right = rect(12 mm, 1.6 mm, center: [23.5 mm, 29.8 mm])
+    rest_front = rect(16 mm, 1.6 mm, center: [0, -29.8 mm])
+  }
+  rests = extrude(rest_plan, standoff + 0.2 mm)
+
+  // Pared bajo la placa: corta el paso del aire caliente hacia el sensor.
+  sketch divider_plan on xy(floor_t - 0.2 mm) { divider_wall = rect(1.2 mm, 61 mm, center: [divider, 0]) }
+  divider_wall = extrude(divider_plan, standoff + 0.2 mm)
+
+  // Tornillos M3 por debajo, hundidos: una pata de goma tapa el de adelante a la derecha.
+  screws = hole(floor.bottom, at: [[-33 mm, 24 mm], [33 mm, 24 mm], [-33 mm, -14 mm], [33 mm, -14 mm]], d: 3.4 mm, counterbore_d: 6.4 mm, counterbore_depth: 3 mm)
+
+  // Entrada de aire fresco bajo el ESP32.
+  sketch intake_plan on floor.bottom { slots = repeat(slot(from: [-13 mm, 0], to: [13 mm, 0], width: 2 mm), at: row(from: [0, -16 mm], to: [0, 16 mm], count: 5)) }
+  intake = cut(intake_plan, depth: 4 mm)
+
+  // Entrada de aire del cuarto, solo para la cámara del sensor.
+  sketch sensor_intake_plan on xy(floor_t + 0.5 mm) { slots = repeat(slot(from: [-46.5 mm, 0], to: [-39.5 mm, 0], width: 2 mm), at: row(from: [0, -13 mm], to: [0, 5 mm], count: 5)) }
+  sensor_intake = cut(sensor_intake_plan, depth: 4 mm)
+
+  // Asientos de las patas de goma.
+  foot_seats = hole(floor.bottom, at: [[cx - 38 mm, -24 mm], [cx + 38 mm, -24 mm], [cx - 38 mm, 24 mm], [cx + 38 mm, 24 mm]], d: 10.4 mm, depth: 0.8 mm)
+
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = axis(screws, at: floor.bottom)
+  frame feet = axis(foot_seats, at: floor.bottom)
+  frame print_bed = place(floor.bottom, at: [0, 0])
+}

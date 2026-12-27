@@ -1,0 +1,15 @@
+partdown 3
+part "Transistor 2N2222A" {
+  mass 0.3 g
+  color "#26282b"
+  bought
+  designation "2N2222A, TO-92"
+  sketch plan on xy(3 mm) {
+    disc = circle(d: 4.8 mm)
+    outline = disc - rect(6 mm, 3 mm, center: [0, -2.9 mm])
+  }
+  body = extrude(plan, 4.8 mm)
+  sketch leg_plan on xy { legs = repeat(rect(0.5 mm, 0.5 mm), at: row(from: [-1.27 mm, 0], to: [1.27 mm, 0], count: 3)) }
+  legs = extrude(leg_plan, 3.5 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

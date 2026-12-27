@@ -1,0 +1,18 @@
+partdown 3
+part "LED infrarrojo" {
+  mass 0.4 g
+  color "#bcd3e6"
+  bought
+  designation "LED IR 940 nm, 5 mm"
+  use lid = part("lid.part")
+  let x = -lid.eye_x
+  let z = lid.eye_z
+  sketch flange_plan on xz(20.8 mm) { rim = circle(d: 5.8 mm, center: [x, z]) }
+  flange = extrude(flange_plan, 1 mm)
+  sketch lens_plan on xz(21.3 mm) { lens = circle(d: 5 mm, center: [x, z]) }
+  lens = extrude(lens_plan, 9.1 mm)
+  dome = fillet(edges(lens.end, lens.sides), 2.3 mm)
+  leg_a = tube(along: [[x - 1.27 mm, -21.1 mm, z], [x - 1.27 mm, -19.5 mm, z], [x - 1.27 mm, -19.5 mm, 8.1 mm]], d: 0.6 mm, bend: 1 mm)
+  leg_k = tube(along: [[x + 1.27 mm, -21.1 mm, z], [x + 1.27 mm, -19.5 mm, z], [x + 1.27 mm, -19.5 mm, 8.1 mm]], d: 0.6 mm, bend: 1 mm)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

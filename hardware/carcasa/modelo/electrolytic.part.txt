@@ -1,0 +1,14 @@
+partdown 3
+part "Condensador 100 uF" {
+  mass 1 g
+  color "#2d3f6b"
+  bought
+  designation "100 uF 25 V"
+  // rough: se reserva el tamaño máximo; falta medir el real.
+  param d = 8 mm in 5..8 mm "Diámetro"
+  sketch plan on xy { outline = circle(d: d) }
+  can = extrude(plan, 12 mm)
+  soft = fillet(edges(can.top, can.sides), 0.8 mm)
+  color can.top "#c3c7ca"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

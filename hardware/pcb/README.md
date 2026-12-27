@@ -1,5 +1,7 @@
 # PCB de Brisa · especificación v0.1
 
+> **Versión actual en diseño: [v0.5 de una sola cara](una-cara/README.md)** (2026-12-26). Este documento describe la v0.1 de dos caras, que se conserva. Su bornera J5 quedó con la entrada de cables hacia adentro: habría que girarla antes de fabricarla.
+
 > Diseño de Claude del 2026-12-17 en **KiCad 10**, en [`kicad/`](kicad/). Esquema y placa **completos, con todas las pistas**:
 > - Revisión eléctrica del esquema (ERC): **0 errores**.
 > - Revisión de reglas de la placa (DRC): **0 errores y 0 conexiones sin hacer**.

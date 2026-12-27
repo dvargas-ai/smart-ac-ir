@@ -1,0 +1,11 @@
+partdown 3
+part "Pata de goma" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#3a3d40"
+  bought
+  designation "Pata adhesiva 10 x 3 mm"
+  sketch plan on xy { outline = circle(d: 10 mm) }
+  pad = extrude(plan, 3 mm)
+  soft = fillet(edges(pad.top, pad.sides), 0.8 mm)
+  frame seat = place(pad.bottom, at: [0, 0])
+}

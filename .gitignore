@@ -63,5 +63,6 @@ app/*.zip
 
 # Informes de KiCad generados al revisar
 hardware/pcb/kicad/*.rpt
+hardware/pcb/una-cara/*.rpt
 hardware/pcb/kicad/*-backups/
 hardware/pcb/kicad/fp-info-cache
