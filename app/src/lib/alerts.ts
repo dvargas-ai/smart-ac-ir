@@ -6,7 +6,7 @@ import { num } from './format'
 export type AlertKind = 'remote' | 'running' | 'stopped' | 'probe'
 export type AlertRecord = {
   id: string; kind: AlertKind; occurred_at: string; read_at: string | null
-  detail: { from?: Target | null; to?: Target; supply_c?: number; room_c?: number; room_drop_c?: number; room_rise_c?: number }
+  detail: { from?: Target | null; to?: Target; supply_c?: number; room_c?: number; room_drop_c?: number }
 }
 export type AlertPreferences = {
   notify_remote: boolean; notify_running: boolean; notify_probe: boolean
@@ -41,7 +41,7 @@ export function alertChanges({ detail: { from, to } }: AlertRecord) {
 
 export function alertText({ kind, detail }: AlertRecord) {
   if (kind === 'running') return `Brisa lo tenía apagado, pero el aire de salida estaba a ${num(detail.supply_c ?? 0, 1)}°. Alguien lo encendió sin que Brisa lo oyera, o la orden de apagar no llegó. Ya quedó como encendido; la temperatura elegida no se sabe hasta el próximo cambio.`
-  if (kind === 'stopped') return `Brisa lo tenía encendido, pero en media hora no salió aire frío y el cuarto subió ${num(detail.room_rise_c ?? 0, 1)}°. Seguramente lo apagaron sin que Brisa lo oyera. Ya quedó como apagado.`
+  if (kind === 'stopped') return `Brisa lo tenía encendido, pero en más de media hora no salió aire frío y el cuarto estaba a ${num(detail.room_c ?? 0, 1)}°. Seguramente lo apagaron sin que Brisa lo oyera. Ya quedó como apagado.`
   if (kind === 'probe') return `El cuarto bajó ${num(detail.room_drop_c ?? 0, 1)}° en pocos minutos, pero la sonda seguía a ${num(detail.supply_c ?? 0, 1)}°. Mira si se salió de la rejilla del aire. Mientras tanto, las horas de uso no se cuentan bien.`
   return 'Brisa oyó la señal del control y actualizó el estado.'
 }

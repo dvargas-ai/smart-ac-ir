@@ -31,7 +31,7 @@ test('006 avisa del control, del aire encendido y de la sonda, sin repetir', asy
         timeout_milliseconds int default 2000) returns bigint language plpgsql security definer
         as $$ begin insert into net.calls values (url, body, headers); return 1; end $$;
     `)
-    for (const name of ['001_brisa', '002_telemetry_guard', '003_long_poll', '004_state_history', '005_usage', '006_alerts', '007_detected_state']) {
+    for (const name of ['001_brisa', '002_telemetry_guard', '003_long_poll', '004_state_history', '005_usage', '006_alerts', '007_detected_state', '008_stopped_rule']) {
       const sql = await readFile(new URL(`migrations/${name}.sql`, import.meta.url), 'utf8')
       await db.exec(sql.replace(/^create extension .*pg_net.*$/m, '')) // PGlite no trae pg_net: arriba hay una copia de prueba.
     }
@@ -92,6 +92,25 @@ test('006 avisa del control, del aire encendido y de la sonda, sin repetir', asy
     await report({ ...on, target_c: 26 }, 'app')
     await idle(1.5, 9)
     assert.equal((await state()).target.power, true)
+    // La noche del 28: cuarto ya caliente tras un corte de luz, casi sin subir.
+    const night = async (minutes, target_c, row) => {
+      await reset()
+      await report({ ...on, target_c }, 'app')
+      await as("update device_state set occurred_at = now() - interval '7 hours'")
+      await reading(minutes + 1, 27.5, 66, 9)
+      for (let m = minutes; m >= 0; m--) await reading(m, ...row((minutes - m) / minutes))
+      return (await state()).target.power
+    }
+    assert.equal(await night(35, 24, x => [27.5 + 0.3 * x, 67 + 3 * x, 27.2]), false)
+    now = await state()
+    assert.ok(Math.abs(Date.now() - now.occurred_at - 35 * 60_000) < 90_000) // Desde la última salida fría.
+    // La sonda en el piso y el cuarto todavía enfriándose: sigue encendido.
+    assert.equal(await night(35, 22, x => [27.5 - 2.5 * x, 70 - 12 * x, 26 - 1.5 * x]), true)
+    // Poco sobre el objetivo puede ser una pausa; tras una hora, ya no.
+    assert.equal(await night(45, 26, () => [27.5, 67, 27.2]), true)
+    assert.equal(await night(64, 26, () => [27.5, 67, 27.2]), false)
+    // Objetivo más alto que el cuarto: no enfriar es lo normal.
+    assert.equal(await night(64, 29, () => [27.5, 67, 27.2]), true)
     await report({ ...on, target_c: 22 }, 'app')
     await idle(1.5, 9)
     assert.equal((await state()).target.power, false)

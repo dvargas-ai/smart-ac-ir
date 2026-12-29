@@ -13,7 +13,7 @@ it('muestra solo lo que cambió con el control', () => {
 })
 it('explica los avisos de los sensores con sus lecturas', () => {
   expect(alertText(alert('running', { supply_c: 8.34 }))).toContain('8,3°')
-  expect(alertText(alert('stopped', { room_rise_c: 1.52 }))).toContain('subió 1,5°')
+  expect(alertText(alert('stopped', { room_c: 27.77 }))).toContain('a 27,8°')
   expect(alertText(alert('probe', { supply_c: 24.98, room_drop_c: 1.3 }))).toMatch(/bajó 1,3°.*25,0°/)
   expect(alertChanges(alert('probe', {}))).toEqual([])
 })

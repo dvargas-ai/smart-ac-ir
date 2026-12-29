@@ -59,3 +59,5 @@ Pruebas, sin tocar la nube: `cd cloud/supabase` y `node --test alerts.test.mjs p
 ## Estado deducido de la sonda (007)
 
 `supabase/migrations/007_detected_state.sql` corrige `device_state` cuando los sensores muestran un encendido o un apagado que Brisa no oyó. Esos cambios llevan origen `sensor` y no envían órdenes al aire; la temperatura elegida queda sin confirmar. Necesita la 006 y la versión de `brisa-push` que conoce el aviso `stopped`. Aplicada en Brisa el 2026-12-27.
+
+`supabase/migrations/008_stopped_rule.sql` corrige la regla de apagado de la 007, que fallaba si el cuarto ya estaba caliente. Aplicada en Brisa el 2026-12-29.
