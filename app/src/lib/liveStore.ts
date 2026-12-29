@@ -8,7 +8,7 @@ import { readDismissedRemote, saveDismissedRemote } from './notice'
 import type { Ac, Limits, Rule, SendState, Settings, Toast } from '../store'
 
 // Quién cambió el aire después del último pedido de la app (ver la tabla events en Supabase).
-const OTHER_SOURCES = ['remote', 'schedule', 'timer', 'safety']
+const OTHER_SOURCES = ['remote', 'schedule', 'timer', 'safety', 'sensor']
 import { cloudMode } from './cloud'
 
 const OFF = decodeTarget({ power: false, target_c: 24, mode: 'cool', fan: 'auto', extras: {} })

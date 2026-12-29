@@ -105,6 +105,7 @@ export interface Pt {
   room: number
   outlet: number
   target: number | null
+  powerUnknown?: boolean
   on: number
 }
 

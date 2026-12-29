@@ -21,5 +21,6 @@ describe('orderNote', () => {
 
 describe('orderNote con temporizador y límites', () => {
   it('temporizador', () => expect(orderNote(base, { ...base, power: false }, 'timer')).toBe('cambiado por el temporizador'))
+  it('deducido de la sonda', () => expect(orderNote(base, { ...base, power: false }, 'sensor')).toBe('cambió sin avisar'))
   it('límite de seguridad', () => expect(orderNote(base, { ...base, power: false }, 'safety')).toBe('cambiado por un límite'))
 })

@@ -175,7 +175,7 @@ export default function Control() {
             minLimit={limits.minOn ? limits.min : 16}
             onChange={(v) => update({ target: v }, { now: true })}
             onStep={(v) => update({ target: v }, { wait: 800 })}
-            modeLabel={`${LABEL_MODE[ac.mode]} · ${quietFan ? 'Quiet' : ac.mute && ac.power ? 'Silencioso' : LABEL_FAN[ac.fan]}${ac.turbo ? ' · Turbo' : ac.eco ? ' · Eco' : ac.sleep ? ' · Sueño' : ''}`}
+            modeLabel={ac.power && s.send.via === 'sensor' ? 'Última temperatura conocida' : `${LABEL_MODE[ac.mode]} · ${quietFan ? 'Quiet' : ac.mute && ac.power ? 'Silencioso' : LABEL_FAN[ac.fan]}${ac.turbo ? ' · Turbo' : ac.eco ? ' · Eco' : ac.sleep ? ' · Sueño' : ''}`}
             inactiveReason={ac.mode === 'fan' ? 'Solo mueve aire; la temperatura no aplica' : undefined}
             onLimit={() => {
               setLimitHint(true)
@@ -471,10 +471,12 @@ function Triad({ onWhy }: { onWhy: () => void }) {
   const u = settings.unit
   const note = orderNote(s.desired, send.sent, send.via)
   const sentAgo = send.at ? ago((s.clock - send.at) / 1000) : '—'
+  const detected = send.via === 'sensor'
   const show = (a: Ac) => (a.power ? (a.mode === 'fan' ? 'Vent.' : TT(a.target, u)) : 'Apagado')
 
   let line: ReactNode
-  const st = demo.offline ? 'offline' : send.status
+  const settled = ['idle', 'reported', 'verified', 'unconfirmed'].includes(send.status)
+  const st = demo.offline ? 'offline' : detected && settled ? 'detected' : send.status
   switch (st) {
     case 'offline': {
       const lastSeen = s.snapshot?.device.last_seen_at
@@ -483,6 +485,11 @@ function Triad({ onWhy }: { onWhy: () => void }) {
         : 'Sin conexión · mostramos el último estado conocido'}</span>
       break
     }
+    case 'detected':
+      line = <span className="text-fg2">{send.sent.power
+        ? 'Encendido según la sonda. Elige una temperatura para fijarla.'
+        : 'Apagado según la sonda: dejó de enfriar.'}</span>
+      break
     case 'pending':
       line = <span className="text-fg2">Cambio pendiente · se envía al dejar de ajustar</span>
       break
@@ -547,10 +554,10 @@ function Triad({ onWhy }: { onWhy: () => void }) {
           highlight={!!s.desired && note !== 'igual a enviado'}
         />
         <Cell
-          label="Enviado"
-          glyph={<Icon name="ir" size={13} stroke={2} />}
+          label={detected ? 'Detectado' : 'Enviado'}
+          glyph={<Icon name={detected ? 'thermo' : 'ir'} size={13} stroke={2} />}
           tone="text-ice"
-          value={send.at ? show(send.sent) : '—'}
+          value={!send.at ? '—' : detected && send.sent.power ? 'Frío' : show(send.sent)}
           sub={send.status === 'sending' ? 'enviando…' : sentAgo}
           border
         />

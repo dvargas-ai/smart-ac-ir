@@ -21,7 +21,7 @@ function LiveHistory() {
   const summary = data?.summary
   const points = (data?.items ?? []).map(item => ({
     t: Date.parse(item.from), room: item.room_c ?? NaN, outlet: item.supply_c ?? NaN,
-    target: item.target_c, on: item.compressor_duty_pct === null ? NaN : item.compressor_duty_pct / 100,
+    target: item.target_c, powerUnknown: item.power === null, on: item.compressor_duty_pct === null ? NaN : item.compressor_duty_pct / 100,
   }))
   const chart = points.some(point => Number.isFinite(point.room) || Number.isFinite(point.outlet))
   const exportCsv = async () => {
@@ -41,7 +41,7 @@ function LiveHistory() {
       s.toast({ tone: 'warn', title: 'No se pudo exportar el historial' })
     }
   }
-  const value = (n: number | null | undefined, suffix: string) => n == null ? '—' : `${num(n, 2)} ${suffix}`
+  const value = (n: number | null | undefined, suffix: string, digits = 2) => n == null ? '—' : `${num(n, digits)} ${suffix}`
   const withoutSensors = s.snapshot?.device.sensors?.length === 0
   return (
     <div className="space-y-6 px-5">
@@ -59,17 +59,19 @@ function LiveHistory() {
           <>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: 'Uso estimado', text: value(summary?.estimated_usage_hours, 'h') },
-                { label: 'Ciclo de trabajo', text: value(summary?.compressor_duty_pct, '%') },
-                { label: 'Energía', text: value(summary?.energy?.value, 'kWh'), range: summary?.energy },
-                { label: 'Costo', text: value(summary?.cost?.value, 'USD'), range: summary?.cost },
+                { label: 'Uso estimado', text: value(summary?.estimated_usage_hours, 'h', 1), note: 'enfriando' },
+                { label: 'Ciclo de trabajo', text: value(summary?.compressor_duty_pct, '%', 0), note: 'del tiempo medido' },
+                { label: 'Energía', text: value(summary?.energy?.value, 'kWh', 1), digits: 1, range: summary?.energy },
+                { label: 'Costo', text: value(summary?.cost?.value, 'USD'), digits: 2, range: summary?.cost },
               ].map(item => (
                 <Glass className="p-4" key={item.label}>
                   <span className="label">{item.label}</span><div className="mt-2 text-xl text-est">{item.text}</div>
-                  {item.range && <p className="mt-1 text-xs text-fg3">Entre {num(item.range.low, 3)} y {num(item.range.high, 3)} {item.range.unit}</p>}
+                  {item.range && <p className="mt-1 text-xs text-fg3">Entre {num(item.range.low, item.digits)} y {num(item.range.high, item.digits)} {item.range.unit}</p>}
+                  {item.note && summary?.estimated_usage_hours != null && <p className="mt-1 text-xs text-fg3">{item.note}</p>}
                 </Glass>
               ))}
             </div>
+            {!!summary?.observed_seconds && <p className="px-1 text-[12.5px] leading-snug text-fg3">Estimado con {num(summary.observed_seconds / 3600, 0)} h de lecturas de los dos sensores. Si la sonda no está en la salida del aire, ese rato no cuenta como uso.</p>}
             <section>
               <SectionLabel>Temperaturas</SectionLabel>
               <Glass className="px-3 pb-3 pt-4">

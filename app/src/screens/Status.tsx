@@ -1,10 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
+import { AlertList } from '../components/Alerts'
 import Icon from '../components/Icon'
 import { Btn, Estimate, Glass, LargeTitle, Pill, SectionLabel, StaleTag } from '../components/ui'
 import { ENERGY_UNC, SERIES, TODAY } from '../lib/data'
 import { ago, dU, dur, hm, num, T, TT, usd } from '../lib/format'
 import { useApp } from '../store'
-import { cloud } from '../lib/cloud'
+import { cloud, cloudMode } from '../lib/cloud'
 import { useHistory } from '../lib/useHistory'
 import { useOutdoor } from '../lib/weather'
 
@@ -71,26 +72,26 @@ function MeasuredStatus() {
       </Glass>
       <EtaCard />
       <section>
-        <SectionLabel>Hoy</SectionLabel>
+        <SectionLabel>{cloudMode ? 'Últimas 24 horas' : 'Hoy'}</SectionLabel>
         {summary && summary.observed_seconds > 0 ? (
           <div className="grid grid-cols-2 gap-2.5">
             {([['Energía', summary.energy], ['Costo', summary.cost]] as const).map(([title, estimate]) => (
               <Glass key={title} className="p-4">
                 <span className="label">{title}</span>
                 <div className="mt-2">{estimate
-                  ? <Estimate big value={`${num(estimate.value, 3)} ${estimate.unit}`} lo={num(estimate.low, 3)} hi={num(estimate.high, 3)} />
+                  ? <Estimate big value={`${num(estimate.value, estimate.unit === 'kWh' ? 1 : 2)} ${estimate.unit}`} lo={num(estimate.low, estimate.unit === 'kWh' ? 1 : 2)} hi={num(estimate.high, estimate.unit === 'kWh' ? 1 : 2)} />
                   : '—'}</div>
               </Glass>
             ))}
           </div>
-        ) : <Glass className="p-4 text-sm text-fg2">{error ? 'No se pudo consultar el historial.' : 'Aún faltan lecturas para estimar el consumo de hoy.'}</Glass>}
+        ) : <Glass className="p-4 text-sm text-fg2">{error ? 'No se pudo consultar el historial.' : 'Aún faltan lecturas para estimar el consumo.'}</Glass>}
         <MethodDisclosure title="Cómo calculamos las estimaciones">
           Multiplicamos el tiempo estimado del compresor por 1,082 kW y mostramos un margen del 15 %. El costo usa la tarifa de Ajustes.
         </MethodDisclosure>
       </section>
       <section>
         <SectionLabel>Alertas</SectionLabel>
-        <Glass className="p-4 text-sm text-fg2">{demo.offline ? 'Dispositivo sin conexión.' : 'No hay alertas activas.'}</Glass>
+        {cloudMode && !demo.offline ? <AlertList /> : <Glass className="p-4 text-sm text-fg2">{demo.offline ? 'Dispositivo sin conexión.' : 'No hay alertas activas.'}</Glass>}
       </section>
       <section>
         <SectionLabel>Sugerencias</SectionLabel>

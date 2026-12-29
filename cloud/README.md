@@ -39,3 +39,23 @@ Para comprobar el aislamiento con una cuenta de prueba sin vínculo, ejecuta `py
 ## Registro de cambios del aire (004)
 
 `supabase/migrations/004_state_history.sql` crea `state_history`: una fila por cada cambio del aire, con su hora, su origen (app, control, horario, temporizador o límite) y el estado completo. La llena un disparador de `device_state`, solo la lee el dueño y nadie la edita desde la app. Aplicada en Brisa el 2026-12-25; antes de esa fecha no hay registro completo.
+
+## Uso, energía y costo (005)
+
+`supabase/migrations/005_usage.sql` agrega `brisa_usage`, que suma las horas enfriando a partir de los dos sensores, y la tabla `preferences`, que guarda la tarifa (0,10 USD/kWh al inicio) y el nombre del cuarto. Aplicada en Brisa el 2026-12-27. En una instalación nueva debe aplicarse antes de publicar la app: sin ella, Historial muestra un error.
+
+## Avisos en el teléfono (006 y brisa-push)
+
+`supabase/migrations/006_alerts.sql` detecta tres avisos (control remoto, aire que parece encendido y sonda fuera de sitio) y los guarda en `alerts`. `supabase/functions/brisa-push/index.ts` los cifra y los manda al teléfono. Aplicado en Brisa el 2026-12-27.
+
+Orden de instalación:
+
+1. Aplica `006_alerts.sql` en el SQL Editor.
+2. Crea la Edge Function `brisa-push` con ese archivo y deja **Verify JWT** encendido. No necesita secretos escritos a mano; crea su par de claves la primera vez que un teléfono activa los avisos.
+3. Publica la app y activa **Ajustes → Avisos en este teléfono** en cada teléfono.
+
+Pruebas, sin tocar la nube: `cd cloud/supabase` y `node --test alerts.test.mjs push.test.mjs`.
+
+## Estado deducido de la sonda (007)
+
+`supabase/migrations/007_detected_state.sql` corrige `device_state` cuando los sensores muestran un encendido o un apagado que Brisa no oyó. Esos cambios llevan origen `sensor` y no envían órdenes al aire; la temperatura elegida queda sin confirmar. Necesita la 006 y la versión de `brisa-push` que conoce el aviso `stopped`. Aplicada en Brisa el 2026-12-27.

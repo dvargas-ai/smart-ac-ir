@@ -10,6 +10,7 @@ type Device = { id: string; name: string; owner_id: string; config_revision: num
   applied_revision: number | null; last_seen: string | null; firmware_version: string | null }
 type Command = { id: string; payload: { target: Target }; created_at: string; status: 'pending' | 'sent' | 'failed' }
 const extras = ['swing_vertical', 'eco', 'turbo', 'sleep', 'display']
+const DEFAULT_RATE = 0.1
 const recentDevice = new WeakMap<NonNullable<typeof cloud>, { userId: string; device: Device; readAt: number }>()
 
 export function cloudOrder(row: Command): Order {
@@ -34,6 +35,26 @@ export function estimateCompressor(room: number | null, supply: number | null): 
   if (room == null || supply == null) return 'unknown'
   const delta = room - supply
   return delta >= 4 ? 'active' : delta <= 2 ? 'idle' : 'unknown'
+}
+
+type UsageRow = { from: string; observed_seconds: number; active_seconds: number; power: boolean | null; target_c: number | null }
+
+/** Resume las horas enfriando. Potencia nominal de 1.082 W, con ±15 %, igual que el backend local. */
+export function summarizeUsage(rows: UsageRow[], rate: number, previous: UsageRow[] = []): HistoryRecord['summary'] {
+  const sum = (list: UsageRow[], key: 'observed_seconds' | 'active_seconds') => list.reduce((total, row) => total + row[key], 0)
+  const observed = sum(rows, 'observed_seconds')
+  const active = sum(rows, 'active_seconds')
+  const range = (value: number, unit: string) => ({ value, low: value * 0.85, high: value * 1.15, unit })
+  const kwh = active / 3600 * 1.082
+  return {
+    observed_seconds: observed,
+    estimated_usage_hours: observed ? active / 3600 : null,
+    // Con menos de seis días medidos, la comparación engañaría.
+    previous_week_usage_hours: sum(previous, 'observed_seconds') >= 6 * 86_400 ? sum(previous, 'active_seconds') / 3600 : null,
+    energy: observed ? range(kwh, 'kWh') : null,
+    cost: observed && rate > 0 ? range(kwh * rate, 'USD') : null,
+    compressor_duty_pct: observed ? active / observed * 100 : null,
+  }
 }
 
 function revision(d: Device): Revision {
@@ -126,16 +147,35 @@ export async function cloudRequest<T>(path: string, method: string, body: unknow
       return checked(await table.upsert({ device_id: d.id, min_target_c: input!.min_target_c,
         max_continuous_minutes: input!.max_continuous_minutes }))
     }
-    if (route === '/settings' && method === 'GET') return { room_name: d.name, electricity_rate_usd_per_kwh: null }
+    const preferences = async () => checked(await client.from('preferences')
+      .select('room_name,electricity_rate_usd_per_kwh').eq('device_id', d.id).maybeSingle()) as
+      { room_name: string | null; electricity_rate_usd_per_kwh: number } | null
+    if (route === '/settings' && method === 'GET') {
+      const saved = await preferences()
+      return { room_name: saved?.room_name ?? d.name, electricity_rate_usd_per_kwh: String(saved?.electricity_rate_usd_per_kwh ?? DEFAULT_RATE) }
+    }
+    if (route === '/settings' && method === 'PUT') return checked(await client.from('preferences').upsert({ device_id: d.id,
+      room_name: input!.room_name, electricity_rate_usd_per_kwh: input!.electricity_rate_usd_per_kwh }))
     if (route === '/history' && method === 'GET') {
       const period = new URLSearchParams(path.split('?')[1]).get('period')
       const days = period === 'month' ? 30 : period === 'week' ? 7 : 1
-      const rows = checked(await client.rpc('brisa_history', { p_device: d.id, p_days: days })) as
-        Pick<HistoryRecord['items'][number], 'from' | 'to' | 'room_c' | 'supply_c'>[]
-      return { timezone: config.timezone, items: rows.map(row => ({ ...row,
-        target_c: null, coverage_pct: null, compressor_duty_pct: null, energy: null })),
-        summary: { observed_seconds: 0, estimated_usage_hours: null, previous_week_usage_hours: null,
-          energy: null, cost: null, compressor_duty_pct: null } } satisfies HistoryRecord
+      const [history, usageResult, saved] = await Promise.all([
+        client.rpc('brisa_history', { p_device: d.id, p_days: days }),
+        client.rpc('brisa_usage', { p_device: d.id, p_days: days === 7 ? 14 : days }),
+        preferences(),
+      ])
+      const rows = checked(history) as Pick<HistoryRecord['items'][number], 'from' | 'to' | 'room_c' | 'supply_c'>[]
+      const usage = checked(usageResult) as UsageRow[]
+      const start = rows.length ? Date.parse(rows[0].from) : 0
+      const weekAgo = Date.now() - 7 * 86_400_000
+      const current = usage.filter(row => Date.parse(row.from) >= start)
+      const previous = days === 7 ? usage.filter(row => Date.parse(row.from) < Math.min(start, weekAgo)) : []
+      const slots = new Map(current.map(row => [Date.parse(row.from), row]))
+      return { timezone: config.timezone, items: rows.map(row => {
+        const slot = slots.get(Date.parse(row.from))
+        return { ...row, power: slot?.power ?? null, target_c: slot?.target_c ?? null, coverage_pct: null, energy: null,
+          compressor_duty_pct: slot?.observed_seconds ? slot.active_seconds / slot.observed_seconds * 100 : null }
+      }), summary: summarizeUsage(current, saved?.electricity_rate_usd_per_kwh ?? DEFAULT_RATE, previous) } satisfies HistoryRecord
     }
     if (route === '/telemetry.csv' && method === 'GET') {
       const fields = ['ts', 'room_c', 'room_rh_pct', 'supply_c'] as const

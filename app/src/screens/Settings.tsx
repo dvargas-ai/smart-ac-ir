@@ -1,8 +1,10 @@
+import { AlertSettings } from '../components/Alerts'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
 import { Btn, Glass, Row, SectionLabel, Segmented, Stepper, Toggle } from '../components/ui'
 import { ACCENTS, DEFAULT_APPEARANCE, luminance, type Accent } from '../lib/appearance'
 import { num } from '../lib/format'
+import { disablePush } from '../lib/alerts'
 import { cloud } from '../lib/cloud'
 import { useApp, type Settings as S } from '../store'
 
@@ -159,6 +161,7 @@ export default function Settings() {
         <p className="mt-2 px-1 text-[12.5px] text-fg3">Tarifa residencial típica en Ecuador: $0,09–0,10 por kWh. Revisa tu planilla.</p>
       </section>
 
+      {cloud ? <AlertSettings /> : <>
       <section>
         <SectionLabel>Notificaciones</SectionLabel>
         <Glass className="overflow-hidden">
@@ -198,6 +201,7 @@ export default function Settings() {
           )}
         </Glass>
       </section>
+      </>}
 
       {s.preview && <section>
         <SectionLabel>Demostración de estados</SectionLabel>
@@ -234,7 +238,7 @@ export default function Settings() {
               Guía de estilo
             </Btn>
           </div>
-          {cloud && <Btn className="mt-3" size="sm" onClick={() => { void cloud?.auth.signOut() }}>Cerrar sesión</Btn>}
+          {cloud && <Btn className="mt-3" size="sm" onClick={() => { void disablePush().catch(() => {}).finally(() => cloud?.auth.signOut()) }}>Cerrar sesión</Btn>}
         </Glass>
       </section>
       {import.meta.env.PROD && (

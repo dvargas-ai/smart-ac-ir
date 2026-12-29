@@ -3,8 +3,15 @@ import type { Pt, Range } from '../lib/data'
 import { dateShort, DAYS_NAME, hm, num, toU, type Unit } from '../lib/format'
 import { useWidth } from './ui'
 
-const LO = 10
-const HI = 32
+/** La salida baja de 10° cuando enfría: la escala se abre de 5 en 5 para que la línea no se salga. */
+export function chartScale(pts: Pt[]) {
+  const values = pts.flatMap(p => [p.room, p.outlet]).filter(Number.isFinite)
+  const lo = Math.min(10, Math.floor(Math.min(...values) / 5) * 5)
+  const hi = Math.max(32, Math.ceil(Math.max(...values)) + 1)
+  const grid: number[] = []
+  for (let c = lo; c <= hi; c += 5) if (c > lo || lo < 10) grid.push(c)
+  return { lo, hi, grid }
+}
 
 export default function TempChart({ pts, range, unit, availableFrom = 0 }: { pts: Pt[]; range: Range; unit: Unit; availableFrom?: number }) {
   const [ref, w] = useWidth<HTMLDivElement>()
@@ -17,6 +24,7 @@ export default function TempChart({ pts, range, unit, availableFrom = 0 }: { pts
   const n = pts.length
   const iw = Math.max(10, w - padL - padR)
   const ih = H - padT - padB
+  const { lo: LO, hi: HI, grid: gridC } = chartScale(pts)
   const X = (i: number) => padL + (i / (n - 1)) * iw
   const Y = (c: number) => padT + (1 - (c - LO) / (HI - LO)) * ih
   const step = iw / (n - 1)
@@ -37,7 +45,6 @@ export default function TempChart({ pts, range, unit, availableFrom = 0 }: { pts
     target += cont ? ` L ${X(i).toFixed(1)} ${Y(prev.target!).toFixed(1)} L ${X(i).toFixed(1)} ${Y(p.target).toFixed(1)}` : ` M ${X(i).toFixed(1)} ${Y(p.target).toFixed(1)}`
   })
 
-  const gridC = [15, 20, 25, 30]
   const xLabels: { i: number; t: string }[] = []
   pts.forEach((p, i) => {
     const d = new Date(p.t)
@@ -133,7 +140,7 @@ export default function TempChart({ pts, range, unit, availableFrom = 0 }: { pts
           </div>
           <div className="tnum flex justify-between">
             <span className="text-fg2">Objetivo</span>
-            <span>{hp.target !== null ? `${Math.round(toU(hp.target, unit))}°` : 'apagado'}</span>
+            <span>{hp.target !== null ? `${Math.round(toU(hp.target, unit))}°` : hp.powerUnknown ? '—' : 'apagado'}</span>
           </div>
           <div className="tnum flex justify-between">
             <span className="text-fg2">Salida</span>

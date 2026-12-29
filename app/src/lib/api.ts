@@ -79,7 +79,7 @@ export type EstimateRange = { value: number; low: number; high: number; unit: st
 export type HistoryRecord = {
   timezone: string
   items: {
-    from: string; to: string; room_c: number | null; supply_c: number | null; target_c: number | null;
+    from: string; to: string; room_c: number | null; supply_c: number | null; target_c: number | null; power?: boolean | null;
     coverage_pct: number | null; compressor_duty_pct: number | null; energy: EstimateRange | null
   }[]
   summary: {

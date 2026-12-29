@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { AlertHost, AlertInvite } from './components/Alerts'
 import Icon from './components/Icon'
 import Logo from './components/Logo'
 import { Glass, LiquidIndicator, Segmented, SheetHost, Toggle } from './components/ui'
+import { useAlerts } from './lib/alerts'
+import { cloud } from './lib/cloud'
 import { hm } from './lib/format'
 import Control from './screens/Control'
 import ConnectionSetup from './screens/ConnectionSetup'
@@ -78,6 +81,7 @@ function AppViewport({ preview = false }: { preview?: boolean }) {
           {showSetup ? <ConnectionSetup onContinue={finishSetup}
             onBack={setupComplete && s.view === 'onboarding' ? () => s.setView('app') : undefined} />
             : preview && s.view === 'onboarding' ? <Onboarding /> : <Screens />}
+          {cloud && !preview && !showSetup && <><AlertHost /><AlertInvite /></>}
           <Toasts />
         </SheetHost.Provider>
         <div ref={setSheetHost} className="pointer-events-none absolute inset-0 z-[80]" />
@@ -146,12 +150,13 @@ function TabBar() {
   const s = useApp()
   const idx = TABS.findIndex((t) => t.id === s.tab)
   const [animate, setAnimate] = useState(false)
+  const unread = useAlerts().items.some(alert => !alert.read_at)
   return (
     <nav aria-label="Navegación principal" className="glass absolute inset-x-4 bottom-[var(--nav-bottom,max(env(safe-area-inset-bottom),14px))] z-40 flex h-[68px] rounded-[34px] p-1.5">
       {idx >= 0 && <LiquidIndicator index={idx} count={TABS.length} animate={animate} navigation />}
       {TABS.map((t) => {
         const active = s.tab === t.id
-        const badge = s.preview && t.id === 'status' && !s.dismissed.includes('slow') && !s.demo.emptyHistory
+        const badge = t.id === 'status' && (s.preview ? !s.dismissed.includes('slow') && !s.demo.emptyHistory : unread)
         const offBadge = t.id === 'device' && s.demo.offline
         return (
           <button

@@ -16,6 +16,7 @@ export function orderNote(desired: Ac | null, sent: Ac, via: SendState['via']) {
   if (via === 'remote') return 'cambiado con el control'
   if (via === 'schedule') return 'cambiado por un horario'
   if (via === 'timer') return 'cambiado por el temporizador'
+  if (via === 'sensor') return 'cambió sin avisar'
   if (via === 'safety') return 'cambiado por un límite'
   return 'distinto de enviado'
 }

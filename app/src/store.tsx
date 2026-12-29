@@ -31,7 +31,7 @@ export interface SendState {
   status: SendStatus
   at: number | null
   sent: Ac
-  via: 'app' | 'remote' | 'scene' | 'schedule' | 'timer' | 'safety'
+  via: 'app' | 'remote' | 'scene' | 'schedule' | 'timer' | 'safety' | 'sensor'
 }
 
 export interface Demo {

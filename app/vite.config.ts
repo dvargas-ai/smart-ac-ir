@@ -13,7 +13,7 @@ function offlineApp(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        const publicAssets = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
+        const publicAssets = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/badge-96.png']
         const buildAssets = Object.keys(bundle)
           .filter((name) => name === 'index.html' || name.startsWith('assets/'))
           .sort()

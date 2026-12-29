@@ -38,3 +38,31 @@ self.addEventListener('fetch', (event) => {
     }),
   )
 })
+
+// Avisos: brisa-push manda título y texto ya escritos. Uno por tipo; el nuevo reemplaza al anterior.
+self.addEventListener('push', (event) => {
+  let alert
+  try { alert = event.data.json() } catch { return }
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then((windows) => {
+    const visible = windows.filter((client) => client.visibilityState === 'visible')
+    if (visible.length) {
+      visible.forEach((client) => client.postMessage({ type: 'brisa-alert', id: alert.id }))
+      return
+    }
+    return self.registration.showNotification(alert.title, {
+      body: alert.body, lang: 'es', tag: `brisa-${alert.kind}`, timestamp: Date.parse(alert.at),
+      icon: appBase + 'icon-192.png', badge: appBase + 'badge-96.png',
+      silent: alert.silent, renotify: !alert.silent, requireInteraction: true, data: { id: alert.id },
+    })
+  }))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const { id } = event.notification.data
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then(async (windows) => {
+    if (!windows.length) return self.clients.openWindow(`${appBase}?aviso=${id}`)
+    windows[0].postMessage({ type: 'brisa-open-alert', id })
+    return windows[0].focus()
+  }))
+})
