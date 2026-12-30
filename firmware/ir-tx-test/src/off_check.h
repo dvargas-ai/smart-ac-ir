@@ -16,6 +16,7 @@ class OffCheck {
     restart();
   }
   void stop() { watching_ = false; }
+  bool watching() const { return watching_; }
 
   // Recibe el promedio de cada minuto. Devuelve true si hay que repetir el apagado.
   bool add(float supply) {

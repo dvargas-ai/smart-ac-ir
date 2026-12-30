@@ -1,5 +1,7 @@
 /* NO PROBADO CON HARDWARE. El control local sigue en el hilo principal. */
 #include "cloud.h"
+#include "cloud_watch.h"
+#include "lan.h"
 #include "missed_schedule.h"
 
 #include <HTTPClient.h>
@@ -7,6 +9,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <esp_timer.h>
 #include <time.h>
 
 namespace {
@@ -24,6 +27,18 @@ long revision = 0;  // Se consulta desde el hilo de IR y se publica con una oper
 long lastScheduleMinute = -1;
 bool remoteUsed = false;  // Si se usó el control tras arrancar, no se recupera un horario perdido.
 String lastCommand;
+// Vigilante (cloud_watch.h). La tarea de red escribe estos valores y el hilo principal los lee.
+uint32_t lastPollAt = 0;           // Segundos desde el arranque de la última consulta correcta.
+uint32_t deliveredReports = 0;
+const char* networkStep = "inicio";  // Para saber dónde se quedó.
+int lastStatus = 0;
+// Solo del hilo principal: el último informe, que quizá no llegó a la nube.
+uint32_t queuedReports = 0;
+String latestReport;
+bool quietRestart = false;
+
+uint32_t uptimeS() { return esp_timer_get_time() / 1000000; }
+void setStep(const char* step) { __atomic_store_n(&networkStep, step, __ATOMIC_RELAXED); }
 
 String serialize(JsonVariantConst value) {
   String buffer;
@@ -78,6 +93,7 @@ int post(const String& path, const String& body, String& reply, bool authenticat
     if (expected >= 0 && response.length() != static_cast<size_t>(expected)) status = -1;
     if (status == 200 || status == 201) reply = response;
   }
+  __atomic_store_n(&lastStatus, status, __ATOMIC_RELAXED);
   if (status < 0) client.stop();
   http.end();
   #ifdef BRISA_TLS_TIMING
@@ -91,6 +107,7 @@ int post(const String& path, const String& body, String& reply, bool authenticat
 
 bool authorize() {
   if (!jwt.isEmpty() && static_cast<int32_t>(refreshAt - millis()) > 0) return true;
+  setStep("sesion");
   JsonDocument args, response;
   const bool renew = !refreshToken.isEmpty();
   if (renew) args["refresh_token"] = refreshToken;
@@ -115,12 +132,14 @@ bool authorize() {
 
 bool reportResult(const String& args) {
   String reply;
+  setStep("informe");
   const int status = post("/rest/v1/rpc/brisa_report", args, reply, true);
   return status == 200 || status == 204;
 }
 
 void uploadTelemetry() {
   if (!telemetryLock) return;
+  setStep("lecturas");
   xSemaphoreTake(telemetryLock, portMAX_DELAY);
   if (!LittleFS.exists("/telemetry-send")) LittleFS.rename("/telemetry-live", "/telemetry-send");
   File file = LittleFS.open("/telemetry-send", "r");
@@ -162,6 +181,7 @@ void network(void*) {
       if (pendingReport && ready) {
         delete pendingReport;
         pendingReport = nullptr;
+        __atomic_fetch_add(&deliveredReports, 1, __ATOMIC_RELAXED);
       }
       if (ready && uxQueueMessagesWaiting(outbound) == 0 && uxQueueMessagesWaiting(inbound) == 0) {
         JsonDocument args;
@@ -170,6 +190,7 @@ void network(void*) {
         args["p_heartbeat"] = heartbeat;
         String reply;
         int status;
+        setStep("consulta");
         if (longPoll) {
           args["p_wait_ms"] = kLongPollMs;
           status = post("/rest/v1/rpc/brisa_wait", serialize(args.as<JsonVariantConst>()), reply, true, 9000);
@@ -181,6 +202,7 @@ void network(void*) {
           status = post("/rest/v1/rpc/brisa_poll", serialize(args.as<JsonVariantConst>()), reply, true);
         }
         success = status == 200;
+        if (success) __atomic_store_n(&lastPollAt, uptimeS(), __ATOMIC_RELAXED);
         if (success && reply.length() <= 16000 && push(inbound, reply) && heartbeat) lastHeartbeat = millis();
         // Se sube apenas hay una muestra: una lectura se considera antigua a los 90 s.
         // El pulso reintenta los lotes que hayan fallado.
@@ -190,7 +212,11 @@ void network(void*) {
         success = ready;
       }
     }
-    if (WiFi.status() != WL_CONNECTED) WiFi.reconnect();
+    if (WiFi.status() != WL_CONNECTED) {
+      setStep("wifi");
+      WiFi.reconnect();
+    }
+    setStep("pausa");
     // Con espera abierta la siguiente consulta sale enseguida; el mínimo de 1 s evita
     // repetir sin pausa si Supabase responde de inmediato (pulso, configuración).
     waitMs = success ? (longPoll ? 1000 : 2000) : std::min<uint32_t>(waitMs * 2, 60000);
@@ -255,6 +281,13 @@ void runSchedules() {
   if (nvs.putLong("last-schedule", due)) applyCloudTarget(rule["target"], -1, "schedule", "");
 }
 
+// Pone un informe en la cola y lo recuerda hasta que la tarea de red confirme la entrega.
+void queueReport(const String& report) {
+  if (!push(outbound, report)) return;
+  ++queuedReports;
+  latestReport = report;
+}
+
 void failCommand(const String& id, const char* reason) {
   JsonDocument report;
   report["p_command"] = id;
@@ -263,7 +296,32 @@ void failCommand(const String& id, const char* reason) {
   report["p_timer"] = nullptr;
   report["p_error"] = reason;
   report["p_at"] = iso(time(nullptr));
-  push(outbound, serialize(report.as<JsonVariantConst>()));
+  queueReport(serialize(report.as<JsonVariantConst>()));
+}
+void watchCloud() {
+  const uint32_t lastPoll = __atomic_load_n(&lastPollAt, __ATOMIC_RELAXED);
+  if (lastPoll && quietRestart) {
+    quietRestart = false;
+    nvs.remove("quiet-restart");
+  }
+  const uint32_t quiet = uptimeS() - lastPoll;
+  if (!cloudRestartDue(quiet, quietRestart, lanBusy())) return;
+  // Queda guardado y se muestra al arrancar, para saber dónde se trabó.
+  char note[96];
+  snprintf(note, sizeof(note), "%s paso=%s http=%d wifi=%d memoria=%u bloque=%u",
+           iso(time(nullptr)).c_str(), __atomic_load_n(&networkStep, __ATOMIC_RELAXED),
+           __atomic_load_n(&lastStatus, __ATOMIC_RELAXED), WiFi.status() == WL_CONNECTED,
+           ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+  nvs.putString("quiet-note", note);
+  nvs.putBool("quiet-restart", true);
+  // Un informe que la nube rechaza (4xx) no se guarda: volvería a bloquear las consultas.
+  const int status = __atomic_load_n(&lastStatus, __ATOMIC_RELAXED);
+  if (queuedReports != __atomic_load_n(&deliveredReports, __ATOMIC_RELAXED) && (status < 400 || status >= 500)) {
+    nvs.putString("unsent", latestReport);
+  }
+  Serial.printf("BRISA_CLOUD REINICIO %s\n", note);
+  Serial.flush();
+  ESP.restart();
 }
 }  // namespace
 
@@ -293,6 +351,12 @@ void beginCloud() {
   if (!telemetryLock) Serial.println("BRISA_CLOUD ERROR: respaldo LittleFS no disponible");
   inbound = xQueueCreate(1, sizeof(String*));
   outbound = xQueueCreate(16, sizeof(String*));
+  quietRestart = nvs.getBool("quiet-restart", false);
+  if (nvs.isKey("quiet-note")) Serial.println("BRISA_CLOUD ultimo_reinicio " + nvs.getString("quiet-note"));
+  if (outbound && nvs.isKey("unsent")) {
+    queueReport(nvs.getString("unsent"));
+    nvs.remove("unsent");
+  }
   // En el núcleo 0: el receptor infrarrojo y los sensores trabajan en el 1.
   if (inbound && outbound) xTaskCreatePinnedToCore(network, "brisa-https", 12288, nullptr, 1, nullptr, 0);
 }
@@ -359,6 +423,7 @@ void provisionCloud(const String& json) {
 
 void handleCloud() {
   if (!cloudEnabled()) return;
+  watchCloud();
   runSchedules();
   String* message = nullptr;
   if (!inbound || xQueueReceive(inbound, &message, 0) != pdTRUE) return;
@@ -410,7 +475,7 @@ void cloudReport(const String& snapshot, const char* overrideSource) {
   else args["p_timer"] = nullptr;
   args["p_error"] = nullptr;
   args["p_at"] = iso(now);
-  push(outbound, serialize(args.as<JsonVariantConst>()));
+  queueReport(serialize(args.as<JsonVariantConst>()));
 }
 
 // Se llama desde sensors.cpp con los campos room_c, room_rh_pct y supply_c.

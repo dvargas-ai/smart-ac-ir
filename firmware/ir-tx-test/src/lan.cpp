@@ -1,5 +1,6 @@
 #include "lan.h"
 #include "cloud.h"
+#include "loop_watch.h"
 #include "off_check.h"
 
 #include <Preferences.h>
@@ -18,7 +19,9 @@ String session;
 String lastCommand;
 const char* source = "device";
 unsigned long sequence = 0;
-int64_t onSince = -1;
+// Negativo si se encendió antes de un reinicio propio; por eso «apagado» no es -1.
+constexpr int64_t kOff = INT64_MIN;
+int64_t onSince = kOff;
 int64_t timerDeadline = 0;  // En segundos desde el arranque.
 int64_t timerEpoch = 0;     // La misma hora en el reloj real, para recuperarla tras un corte.
 uint32_t maxMinutes = 480;
@@ -77,7 +80,9 @@ void restoreState() {
   turboActive = powered && stored.turbo;
   sleepActive = powered && stored.sleep;
   // El límite de horas empieza de nuevo: durante el corte el aire estuvo apagado.
-  onSince = powered ? uptime() : -1;
+  onSince = powered ? uptime() : kOff;
+  // Salvo que se haya reiniciado solo: el aire siguió encendido y el límite no se perdona.
+  if (powered) onSince -= loopMemory.onSeconds;
   timerEpoch = powered ? stored.timerEpoch : 0;
   Serial.printf("BRISA_ESTADO recuperado encendido=%s temporizador=%s\n",
                 powered ? "si" : "no", timerEpoch ? "si" : "no");
@@ -221,10 +226,10 @@ void setTarget(bool powered, const String& mode, const String& fan, long target,
   ac->setLight(display);
   const int64_t now = uptime();
   if (!powered) {
-    onSince = -1;
+    onSince = kOff;
     setTimer(0);
   } else {
-    if (onSince < 0) onSince = now;
+    if (onSince == kOff) onSince = now;
     if (timer >= 0) setTimer(timer * 60);
   }
   sendTarget(origin, command, wasComfortActive);
@@ -315,9 +320,9 @@ void observeCloudRemote(const uint8_t* raw) {
   repeatAt = 0;
   offCheck.stop();
   if (!ac->getPower()) {
-    onSince = -1;
+    onSince = kOff;
     setTimer(0);
-  } else if (onSince < 0) {
+  } else if (onSince == kOff) {
     onSince = uptime();
   }
   saveState();
@@ -374,6 +379,8 @@ void provisionLan(const String& fields) {
   ESP.restart();
 }
 
+bool lanBusy() { return repeatAt || offCheck.watching(); }
+
 void handleLan() {
   const bool connected = WiFi.status() == WL_CONNECTED;
   if (connected && !wasConnected) {
@@ -391,12 +398,13 @@ void handleLan() {
     repeatAt = 0;
     emitIr(turboActive, sleepActive, false);
   }
-  if (onSince < 0 || !ac->getPower()) return;
+  loopMemory.onSeconds = onSince == kOff || !ac->getPower() ? 0 : uptime() - onSince;
+  if (!loopMemory.onSeconds) return;
   const int64_t now = uptime();
   const bool timeLimit = now >= onSince + maxMinutes * 60;
   if (timeLimit || (timerDeadline && now >= timerDeadline)) {
     ac->off();
-    onSince = -1;
+    onSince = kOff;
     setTimer(0);
     const bool wasComfortActive = turboActive || sleepActive;
     turboActive = false;

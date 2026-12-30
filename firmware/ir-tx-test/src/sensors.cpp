@@ -9,6 +9,7 @@
 #include <Wire.h>
 #include "cloud.h"
 #include "lan.h"
+#include "loop_watch.h"
 
 namespace {
 constexpr uint8_t kProbePin = 4;
@@ -102,6 +103,7 @@ void beginSensors() {
 // No bloquea: la conversión tarda 750 ms y el infrarrojo se sigue atendiendo.
 void handleSensors() {
   const uint32_t now = millis();
+  loopStep(kStepProbe);
   if (converting && now - requestedAt >= kConversionMs) {
     converting = false;
     const float celsius = probe.getTempC(address);
@@ -118,6 +120,7 @@ void handleSensors() {
     }
     if (found) converting = probe.requestTemperaturesByAddress(address);
   }
+  loopStep(kStepRoom);
   if (roomConverting && now - roomRequestedAt >= kRoomConversionMs) {
     roomConverting = false;
     readRoom();
@@ -129,6 +132,7 @@ void handleSensors() {
   }
   if (now - savedAt >= kSaveEveryMs) {
     savedAt = now;
+    loopStep(kStepSave);
     save();
     if (supply.count) checkPowerOff(supply.value());
     supply = roomTemperature = roomHumidity = Average();

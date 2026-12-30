@@ -9,6 +9,7 @@
 #include "lan.h"
 #include "cloud.h"
 #include "sensors.h"
+#include "loop_watch.h"
 
 namespace {
 constexpr uint16_t kTransmitPin = 23;
@@ -95,6 +96,7 @@ void sendState(bool turbo = false, bool sleep = false, bool wasComfortActive = f
   if (state.getSwingVertical() == kTcl112AcSwingVOn) quietFrame[7] |= 0x08;
   if (state.getSwingHorizontal()) quietFrame[7] |= 0x90;
   quietFrame[kTcl112AcStateLength - 1] = IRTcl112Ac::calcChecksum(quietFrame);
+  loopStep(kStepSend);
   Serial.println("TX Quiet: Off");
   sendTclFrame(quietFrame, sizeof(quietFrame));
   printReceived(quietFrame);
@@ -183,6 +185,7 @@ void handleCommand(String command) {
 void setup() {
   Serial.setRxBufferSize(8192);
   Serial.begin(kBaudRate);
+  recoverLoopMemory();
 
   // El LED queda apagado. El estado inicial se prepara sin enviarlo.
   if (!beginIrOut(kTransmitPin)) Serial.println("ERROR: emisor IR no disponible");
@@ -194,13 +197,18 @@ void setup() {
 
   Serial.println("Brisa IR TX listo (GPIO23 / GPIO27)");
   printHelp();
+  beginLoopWatch();
 }
 
 void loop() {
+  loopStep(kStepLan);
   handleLan();
+  loopStep(kStepReceiver);
   printReceived();
+  loopStep(kStepCloud);
   handleCloud();
   handleSensors();
+  loopStep(kStepSerial);
 
   // Acepta fin de línea CR o LF. Un comando demasiado largo se descarta entero.
   while (Serial.available()) {
