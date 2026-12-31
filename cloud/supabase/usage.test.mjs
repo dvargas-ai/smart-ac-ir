@@ -68,6 +68,26 @@ test('005 suma las horas enfriando y guarda la tarifa solo para el dueño', asyn
     await assert.rejects(usage(1))
     await assert.rejects(db.query('select * from preferences'))
 
+    // 009: los minutos fríos tras parar el compresor ya no cuentan como trabajo.
+    await db.exec('reset role; truncate telemetry')
+    await migrate('009_compressor_rule.sql')
+    const cycle = [7.36, 12.72, 17.34, 18.68, 17.19, 11.25, 8.41] // real: trabaja 4 de 7 minutos
+    await db.query(`insert into telemetry(device_id, ts, room_c, supply_c)
+      select $1, now() - make_interval(mins => 300 - i), 26.1, ($2::real[])[i % 7 + 1] from generate_series(0, 70) i`, [device, cycle])
+    await samples(200, 31, 27, 20)     // tras un corte, sin señal clara: no cuenta
+    await samples(150, 31, 27, 26.5)   // 30 min en reposo
+    await samples(100, 31, 27, null)   // sin sonda: no cuenta
+    await samples(60, 31, 27, 8)       // 30 min trabajando
+    await session(owner)
+    const cycles = await usage(1)
+    assert.equal(minutes(cycles, 'active_seconds'), 70)
+    assert.equal(minutes(cycles, 'observed_seconds'), 130)
+    assert.deepEqual(cycles.map(row => +row.from), (await db.query('select "from" from brisa_history($1, 1)', [device])).rows.map(row => +row.from))
+    await session(other)
+    assert.equal((await usage(1)).length, 0)
+    await session('', 'anon')
+    await assert.rejects(usage(1))
+
     // Un mes completo, una lectura por minuto, debe resolverse rápido.
     await db.exec('reset role; truncate telemetry')
     await samples(43_000, 43_000, 27, 8)

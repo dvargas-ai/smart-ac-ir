@@ -67,7 +67,9 @@ function MeasuredStatus() {
         <span className="label">Compresor · estimado</span>
         <div className="mt-2 text-lg font-semibold">{label}</div>
         <MethodDisclosure title="Cómo estimamos el compresor">
-          Comparamos la temperatura de la habitación con la del aire que sale. A partir de 4 °C de diferencia estimamos que está en marcha.
+          {cloudMode
+            ? 'Seguimos la temperatura del aire que sale. Si baja o se mantiene muy fría, estimamos que está en marcha. Si sube, que está en reposo, aunque el aire siga saliendo fresco.'
+            : 'Comparamos la temperatura de la habitación con la del aire que sale. A partir de 4 °C de diferencia estimamos que está en marcha.'}
         </MethodDisclosure>
       </Glass>
       <EtaCard />

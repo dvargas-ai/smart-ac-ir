@@ -14,10 +14,11 @@ function mockClient(lastSeen = now) {
   }
   const commands = table({ id: 'command', status: 'pending', payload: { target }, created_at: new Date(now).toISOString() })
   const tables: Record<string, ReturnType<typeof table>> = {
-    commands, device_state: table(null), telemetry: table(null),
+    commands, device_state: table(null), telemetry: table([]),
     devices: table({ id: 'equipment', owner_id: 'owner', config_revision: 2, applied_revision: 1,
       last_seen: new Date(lastSeen).toISOString() }),
   }
+  tables.telemetry.limit.mockResolvedValue({ data: [] })
   const client = {
     auth: { getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id: 'owner' } } } }) },
     from: vi.fn((name: string) => tables[name]),
@@ -25,14 +26,25 @@ function mockClient(lastSeen = now) {
   return { client: client as unknown as NonNullable<typeof cloud>, commands, devices: tables.devices }
 }
 
-it('estima el compresor con la diferencia entre el cuarto y la salida', () => {
-  expect(estimateCompressor(26.5, 17.3)).toBe('active')
-  expect(estimateCompressor(26, 22)).toBe('active')
-  expect(estimateCompressor(26, 23)).toBe('unknown')
-  expect(estimateCompressor(26, 24)).toBe('idle')
-  expect(estimateCompressor(26, 27.5)).toBe('idle')
-  expect(estimateCompressor(null, 17.3)).toBe('unknown')
-  expect(estimateCompressor(26, null)).toBe('unknown')
+/** Una lectura por minuto, escritas de la más vieja a la más nueva. */
+const readings = (supply: (number | null)[], room = 26.1) => supply.map((supply_c, i) => ({
+  ts: new Date(now + i * 60_000).toISOString(), room_c: room, supply_c })).reverse()
+
+it('sigue un ciclo real del compresor aunque la salida siga fría al parar', () => {
+  // 30 de diciembre de 2026: para a las 17:23 y vuelve a las 17:26.
+  const cycle = [7.36, 12.72, 17.34, 18.68, 17.19, 11.25, 8.41]
+  expect(cycle.map((_, i) => estimateCompressor(readings(cycle.slice(0, i + 1)))))
+    .toEqual(['active', 'idle', 'idle', 'idle', 'active', 'active', 'active'])
+})
+
+it('no adivina el compresor sin datos claros', () => {
+  expect(estimateCompressor([])).toBe('unknown')
+  expect(estimateCompressor(readings([null]))).toBe('unknown')
+  expect(estimateCompressor(readings([18]))).toBe('unknown')
+  expect(estimateCompressor(readings([27.5]))).toBe('idle')
+  expect(estimateCompressor(readings([8, null, 18]))).toBe('unknown')
+  const [last, , old] = readings([8, 0, 18])
+  expect(estimateCompressor([last, old])).toBe('unknown') // hubo un corte entre las dos
 })
 
 describe('adaptador Supabase', () => {

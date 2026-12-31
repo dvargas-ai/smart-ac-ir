@@ -44,6 +44,8 @@ Para comprobar el aislamiento con una cuenta de prueba sin vínculo, ejecuta `py
 
 `supabase/migrations/005_usage.sql` agrega `brisa_usage`, que suma las horas enfriando a partir de los dos sensores, y la tabla `preferences`, que guarda la tarifa (0,10 USD/kWh al inicio) y el nombre del cuarto. Aplicada en Brisa el 2026-12-27. En una instalación nueva debe aplicarse antes de publicar la app: sin ella, Historial muestra un error.
 
+`supabase/migrations/009_compressor_rule.sql` reemplaza la función `brisa_usage`: cuenta solo cuando trabaja el compresor, y ya no los minutos en que la salida sigue fría tras parar. Aplicada en Brisa el 2026-12-30. No cambia tablas ni datos.
+
 ## Avisos en el teléfono (006 y brisa-push)
 
 `supabase/migrations/006_alerts.sql` detecta tres avisos (control remoto, aire que parece encendido y sonda fuera de sitio) y los guarda en `alerts`. `supabase/functions/brisa-push/index.ts` los cifra y los manda al teléfono. Aplicado en Brisa el 2026-12-27.

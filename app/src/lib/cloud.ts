@@ -30,11 +30,23 @@ export function cloudDevice(d: Device): DeviceInfo {
   }
 }
 
-/** Misma regla que el backend local: 4 °C o más de diferencia es en marcha; 2 °C o menos, en reposo. */
-export function estimateCompressor(room: number | null, supply: number | null): 'idle' | 'active' | 'unknown' {
-  if (room == null || supply == null) return 'unknown'
-  const delta = room - supply
-  return delta >= 4 ? 'active' : delta <= 2 ? 'idle' : 'unknown'
+type Reading = { ts: string; room_c: number | null; supply_c: number | null }
+
+/**
+ * Misma regla que brisa_usage (009). La salida sigue fría un rato después de parar, así que manda si baja o sube.
+ * `readings`: de la más nueva a la más vieja. Si la última no lo aclara, vale la anterior que sí.
+ */
+export function estimateCompressor(readings: Reading[]): 'idle' | 'active' | 'unknown' {
+  for (const [i, { ts, room_c, supply_c }] of readings.entries()) {
+    if (room_c == null || supply_c == null) return 'unknown'
+    const before = readings[i + 1]
+    const fresh = !before || before.room_c == null || before.supply_c == null || Date.parse(ts) - Date.parse(before.ts) > 90_000
+    const change = fresh ? 0 : supply_c - before.supply_c!
+    if (room_c - supply_c <= 2 || change >= 1.5) return 'idle'
+    if (change <= -1 || (Math.abs(change) < 0.5 && room_c - supply_c >= 10)) return 'active'
+    if (fresh) return 'unknown'
+  }
+  return 'unknown'
 }
 
 type UsageRow = { from: string; observed_seconds: number; active_seconds: number; power: boolean | null; target_c: number | null }
@@ -97,11 +109,12 @@ export async function cloudRequest<T>(path: string, method: string, body: unknow
       const [commands, sent, telemetry] = await Promise.all([
         client.from('commands').select().eq('device_id', d.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         client.from('device_state').select().eq('device_id', d.id).maybeSingle(),
-        client.from('telemetry').select().eq('device_id', d.id).order('ts', { ascending: false }).limit(1).maybeSingle(),
+        client.from('telemetry').select().eq('device_id', d.id).order('ts', { ascending: false }).limit(40),
       ])
       const order = checked(commands) as Command | null
       const report = checked(sent) as (NonNullable<Snapshot['sent']> & { command_id: string | null }) | null
-      const sample = checked(telemetry)
+      const readings = checked(telemetry) ?? []
+      const sample = readings[0]
       const desired = order ? cloudOrder(order) : null
       if (desired && report?.command_id === desired.command_id) desired.sent_event_id = report.event_id
       return {
@@ -112,7 +125,7 @@ export async function cloudRequest<T>(path: string, method: string, body: unknow
         desired,
         sent: report,
         measured: sample ? { ...sample, sampled_at: sample.ts, received_at: sample.ts,
-          stale: Date.now() - Date.parse(sample.ts) > 120_000, estimated_compressor: estimateCompressor(sample.room_c, sample.supply_c) } : null,
+          stale: Date.now() - Date.parse(sample.ts) > 120_000, estimated_compressor: estimateCompressor(readings) } : null,
       } satisfies Snapshot
     }
     if (route === '/commands' && method === 'POST') {
