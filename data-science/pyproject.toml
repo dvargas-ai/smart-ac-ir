@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "brisa-climate-ds"
 version = "0.1.0"
 requires-python = ">=3.12"
+dependencies = ["pandas==3.1.2", "matplotlib==3.11.2"]
 
 [project.optional-dependencies]
 test = ["pytest==8.4.2"]
@@ -15,6 +16,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "climate_ds.simulation" = ["default.toml"]
+"climate_ds.real" = ["periods.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

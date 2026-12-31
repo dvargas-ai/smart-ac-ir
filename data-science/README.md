@@ -48,3 +48,29 @@ change = simulator.capture_remote(TargetState(power=True, mode=Mode.FAN, fan=Fan
 ```
 
 `step()` adelanta 30 s con los valores predeterminados. `reading` devuelve la última muestra sin avanzar el reloj ni consumir ruido. `apply_command()` y `capture_remote()` devuelven el instante, el objetivo y el origen de la acción. T4 podrá usar esas operaciones desde `SimulatedDevice` y convertir los resultados a los mensajes del contrato. La ejecución de horarios y la aplicación de límites de la instalación corresponden a ese adaptador.
+
+## Datos reales
+
+Desde la carpeta principal, en PowerShell:
+
+```powershell
+.\data-science\.venv\Scripts\python.exe -m climate_ds.real.fetch
+```
+
+```powershell
+.\data-science\.venv\Scripts\python.exe -m climate_ds.real.report
+```
+
+El primero pide el correo y la contraseña de la app en la terminal, no los guarda y solo lee: lecturas, cambios del aire y temperatura exterior por hora de Open-Meteo. El segundo limpia la última descarga y escribe:
+
+| Archivo | Contenido |
+|---|---|
+| `data/processed/minutes.csv` | Una fila por lectura: sensores, calidad, compresor estimado, estado del aire y clima |
+| `data/processed/starts.csv` | Arranques: cuánto tardó el cuarto en llegar a lo pedido, o por qué no se sabe |
+| `data/processed/gaps.csv` | Ratos sin lecturas y su causa |
+| `data/processed/origen.json` | De qué descarga salió, con su SHA-256 |
+| `reports/calidad-datos.html` | Informe de calidad con gráficos |
+
+**Nada de esto se sube a git**, porque muestra las rutinas de la casa. Las definiciones de hueco, compresor, arranque y llegada están al inicio de [`clean.py`](src/climate_ds/real/clean.py). Los tramos que no sirven y las causas conocidas de los huecos se anotan a mano en [`periods.toml`](src/climate_ds/real/periods.toml).
+
+Para empezar a entrenar se esperan 21 días, 95 % del tiempo con datos y 40 arranques útiles, como pide la auditoría. El compresor es una estimación: falta anotar a mano algunas sesiones para medir cuánto acierta.

@@ -31,6 +31,8 @@ data-science/data/interim/*
 data-science/data/processed/*
 data-science/data/external/*
 !data-science/data/**/.gitkeep
+# El informe con datos reales muestra las rutinas de la casa
+data-science/reports/calidad-datos.html
 *.sqlite
 *.db
 *.db-wal

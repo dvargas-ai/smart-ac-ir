@@ -1,0 +1,41 @@
+# Tramos que hay que tratar aparte. Horas locales de Ecuador (UTC-05:00).
+# quality: "banco" y "sonda_fuera" no se usan; "techo" solo sirve para ver si el aire enfriaba.
+
+[[periods]]
+quality = "techo"
+start = 2026-12-25T00:00:00
+end = 2026-12-26T18:00:00
+reason = "Equipo en un hueco caliente: la temperatura del cuarto salía alta"
+
+[[periods]]
+quality = "sonda_fuera"
+start = 2026-12-26T20:00:00
+end = 2026-12-27T09:45:00
+reason = "La sonda se cayó de la salida del aire"
+
+[[periods]]
+quality = "banco"
+start = 2026-12-29T22:50:00
+end = 2026-12-29T23:29:00
+reason = "Pruebas del programa con el equipo fuera de su sitio"
+
+# Causa de los huecos sin lecturas, cuando se sabe.
+[[gaps]]
+start = 2026-12-28T18:18:00
+end = 2026-12-28T22:25:00
+cause = "corte de luz"
+
+[[gaps]]
+start = 2026-12-29T21:15:00
+end = 2026-12-29T22:54:00
+cause = "equipo congelado"
+
+[[gaps]]
+start = 2026-12-29T22:54:00
+end = 2026-12-29T23:30:00
+cause = "pruebas y traslado"
+
+[[gaps]]
+start = 2026-12-30T17:28:00
+end = 2026-12-30T17:34:00
+cause = "corte de luz"
